@@ -196,6 +196,8 @@
 </div>
 <!-- ВКЛАДКА 2: МОИ ПАРИ -->
 <div id="page-bets" class="page">
+      <button class="btn-sec" id="btnSyncResults" onclick="syncRealResults()" style="margin-bottom:10px;border-color:var(--green);color:var(--green);">🔄 Сверить результаты реальных матчей</button>
+
   <div class="sub-tabs">
     <div class="sub-tab active" id="tabActive" onclick="setBetFilter('active')">В игре (<span id="cntActive">8</span>)</div>
     <div class="sub-tab" id="tabHistory" onclick="setBetFilter('history')">История (<span id="cntHistory">10</span>)</div>
@@ -601,7 +603,9 @@ function placeSingleBet() {
   if (amount > s.free + 0.001) {
     alert('Недостаточно свободных виртов! Доступно: ' + s.free.toFixed(2)); return;
   }
-  state.bets.push({ id: Date.now() % 10000, type: 'single', match, pick, amount, odds, status: 'active' });
+    state.bets.push({ id: Date.now() % 10000, type: 'single', match, pick, amount, odds, status: 'active', meta: activeRealMeta });
+  activeRealMeta = null;
+
   document.getElementById('inMatch').value = '';
   document.getElementById('inPick').value = '';
   document.getElementById('inOdds').value = '';
@@ -616,7 +620,9 @@ function addExpressLeg() {
   const p = document.getElementById('expPick').value.trim();
   const o = parseFloat((document.getElementById('expOdds').value || '').replace(',', '.'));
   if (!m || !p || !o || o <= 1) { alert('Заполни событие и кэф!'); return; }
-  tempLegs.push({ text: m + ' (' + p + ' @' + o.toFixed(2) + ')', pick: p, odds: o, done: false });
+    tempLegs.push({ text: m + ' (' + p + ' @' + o.toFixed(2) + ')', pick: p, odds: o, done: false, meta: activeRealMeta });
+  activeRealMeta = null;
+
   document.getElementById('expMatch').value = '';
   document.getElementById('expPick').value = '';
   document.getElementById('expOdds').value = '';
@@ -656,7 +662,8 @@ function placeExpressBet() {
     amount,
     odds: totalOdds,
     status: 'active',
-    legs: tempLegs.map(l => ({ text: l.text, done: false }))
+        legs: tempLegs.map(l => ({ text: l.text, pick: l.pick, meta: l.meta, done: false }))
+
   });
   tempLegs = [];
   renderTempLegs();
@@ -996,7 +1003,8 @@ async function loadRealMatches() {
       const scoreInfo = st !== 'pre' ? ' (' + homeObj.score + ':' + awayObj.score + ')' : '';
       const liveBadge = st === 'in' ? '<span style="color:var(--red);font-weight:900;">● LIVE </span>' : '';
 
-      return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\')" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
+      return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\', \'' + ev.id + '\')"' +
+ 'style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
         '<div><div style="font-size:12px;font-weight:800;">' + title + scoreInfo + '</div><div style="font-size:10px;color:var(--muted);">' + liveBadge + dt + '</div></div>' +
         '<span style="color:var(--green);font-size:11px;font-weight:800;">+ В купон</span></div>';
     }).join('');
@@ -1005,11 +1013,89 @@ async function loadRealMatches() {
   }
 }
 
-function pickRealMatch(title) {
+let activeRealMeta = null;
+function pickRealMatch(title, eventId) {
+  activeRealMeta = { eventId: String(eventId) };
   const isExp = document.getElementById('btnModeExpress').classList.contains('active');
   const target = document.getElementById(isExp ? 'expMatch' : 'inMatch');
   target.value = title;
   target.focus();
+}
+
+function checkOutcome(pick, hScore, aScore) {
+  const p = pick.toUpperCase().trim();
+  const total = hScore + aScore;
+  if (p === 'П1' || p === '1') return hScore > aScore;
+  if (p === 'П2' || p === '2') return aScore > hScore;
+  if (p === 'Х' || p === 'X' || p === 'НИЧЬЯ') return hScore === aScore;
+  if (p === 'ОЗ ДА') return hScore > 0 && aScore > 0;
+  if (p === 'ОЗ НЕТ') return hScore === 0 || aScore === 0;
+  if (p === 'ТБ 2.5') return total > 2.5;
+  if (p === 'ТМ 2.5') return total < 2.5;
+  return null;
+}
+
+async function syncRealResults() {
+  const btn = document.getElementById('btnSyncResults');
+  if (btn) btn.textContent = '⏳ Проверяем завершённые матчи...';
+
+  const leagues = ['eng.1', 'uefa.champions', 'esp.1', 'ger.1', 'ita.1', 'fra.1'];
+  const days = [-2, -1, 0].map(i => new Date(Date.now() + i * 86400000).toISOString().slice(0, 10).replace(/-/g, ''));
+  const resultsMap = {};
+
+  try {
+    for (const lg of leagues) {
+      const resArr = await Promise.all(days.map(d => fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + lg + '/scoreboard?dates=' + d).then(r => r.ok ? r.json() : { events: [] })));
+      resArr.flatMap(data => data.events || []).forEach(ev => {
+        if (ev.status.type.state === 'post') {
+          const comp = ev.competitions[0];
+          const h = Number(comp.competitors.find(c => c.homeAway === 'home').score);
+          const a = Number(comp.competitors.find(c => c.homeAway === 'away').score);
+          resultsMap[String(ev.id)] = { h, a };
+        }
+      });
+    }
+
+    let updatedCount = 0;
+    state.bets.forEach(b => {
+      if (b.status !== 'active') return;
+      if (b.type === 'single' && b.meta && resultsMap[b.meta.eventId]) {
+        const sc = resultsMap[b.meta.eventId];
+        const won = checkOutcome(b.pick, sc.h, sc.a);
+        if (won !== null) {
+          b.status = won ? 'win' : 'loss';
+          b.match += ' [' + sc.h + ':' + sc.a + ']';
+          updatedCount++;
+        }
+      } else if (b.type === 'express' && b.legs) {
+        let anyLost = false;
+        let allDone = true;
+        b.legs.forEach(leg => {
+          if (leg.meta && resultsMap[leg.meta.eventId] && !leg.settled) {
+            const sc = resultsMap[leg.meta.eventId];
+            const won = checkOutcome(leg.pick, sc.h, sc.a);
+            if (won !== null) {
+              leg.settled = true;
+              leg.done = won;
+              leg.text += ' [' + sc.h + ':' + sc.a + ']';
+              if (!won) anyLost = true;
+              updatedCount++;
+            }
+          }
+          if (!leg.done) allDone = false;
+        });
+        if (anyLost) b.status = 'loss';
+        else if (allDone && b.legs.length > 0) b.status = 'win';
+      }
+    });
+
+    saveState();
+    if (btn) btn.textContent = '🔄 Сверить результаты реальных матчей';
+    alert(updatedCount ? 'Обновлено событий: ' + updatedCount + '!' : 'Новых завершённых матчей по твоим купонам пока нет.');
+  } catch (e) {
+    if (btn) btn.textContent = '🔄 Сверить результаты реальных матчей';
+    alert('Ошибка синхронизации: ' + e.message);
+  }
 }
 
 renderAll();
