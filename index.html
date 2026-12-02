@@ -114,21 +114,21 @@
       <strong style="font-size:13px;color:var(--green);">🌍 Реальные матчи (Топ-5 + ЛЧ)</strong>
       <span style="font-size:11px;color:var(--green);font-weight:800;">● ESPN LIVE</span>
     </div>
-    <div style="display:flex;gap:6px;margin-bottom:8px;">
-        
-              <select id="fdLeagueSelect" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px;font-size:13px;outline:none;">
-        <option value="eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 АПЛ (Англия)</option>
-        <option value="uefa.champions">🏆 Лига чемпионов УЕФА</option>
-        <option value="esp.1">🇪🇸 Ла Лига (Испания)</option>
-        <option value="ger.1">🇩🇪 Бундеслига (Германия)</option>
-        <option value="ita.1">🇮🇹 Серия А (Италия)</option>
-        <option value="fra.1">🇫🇷 Лига 1 (Франция)</option>
-      </select>
-
-      <button class="btn-main" style="width:auto;padding:8px 14px;font-size:13px;" onclick="loadRealMatches()">Загрузить</button>
+        <select id="fdLeagueSelect" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px;border-radius:8px;font-size:13px;outline:none;margin-bottom:8px;">
+      <option value="eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 АПЛ (Англия)</option>
+      <option value="uefa.champions">🏆 Лига чемпионов УЕФА</option>
+      <option value="esp.1">🇪🇸 Ла Лига (Испания)</option>
+      <option value="ger.1">🇩🇪 Бундеслига (Германия)</option>
+      <option value="ita.1">🇮🇹 Серия А (Италия)</option>
+      <option value="fra.1">🇫🇷 Лига 1 (Франция)</option>
+    </select>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <button class="btn-main" style="flex:1;padding:9px;font-size:13px;" onclick="loadRealMatches()">🔄 Загрузить</button>
+      <button class="btn-sec" style="flex:1;padding:9px;font-size:13px;" onclick="openStandings()">🏆 Таблица</button>
     </div>
+
     <div id="realMatchesBox" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
-      <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">Выбери лигу и нажми «Загрузить»</div>
+     <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">Выбери лигу и нажми «Загрузить»</div>
     </div>
   </div>
 
@@ -588,12 +588,25 @@ function setBetMode(mode) {
   document.getElementById('expressForm').style.display = mode === 'express' ? 'block' : 'none';
 }
 
-function setPick(p) { document.getElementById('inPick').value = p; }
+function setPick(p) {
+  document.getElementById('inPick').value = p;
+  if (activeRealMeta && activeRealMeta.odds && activeRealMeta.odds[p]) {
+    document.getElementById('inOdds').value = activeRealMeta.odds[p];
+  }
+}
+
 function setAmt(val) {
   const s = calcStats();
   document.getElementById('inAmount').value = val === 'MAX' ? Math.floor(s.free) : val;
   updatePreview();
+ }
+  function setExpPick(p) {
+  document.getElementById('expPick').value = p;
+  if (activeRealMeta && activeRealMeta.odds && activeRealMeta.odds[p]) {
+    document.getElementById('expOdds').value = activeRealMeta.odds[p];
+    }
 }
+
 
 function updatePreview() {
   const amt = parseFloat(document.getElementById('inAmount').value) || 0;
@@ -1013,8 +1026,13 @@ async function loadRealMatches() {
       const st = ev.status.type.state;
       const scoreInfo = st !== 'pre' ? ' (' + homeObj.score + ':' + awayObj.score + ')' : '';
       const liveBadge = st === 'in' ? '<span style="color:var(--red);font-weight:900;">● LIVE </span>' : '';
+      const oddObj = (comp.odds && comp.odds[0]) ? comp.odds[0] : {};
+      const ml = oddObj.moneyline || {};
+      const toDec = am => !am ? null : (am > 0 ? (1 + am / 100) : (1 + 100 / Math.abs(am))).toFixed(2);
+      const oddsData = encodeURIComponent(JSON.stringify({ 'П1': toDec(ml.home && ml.home.close && ml.home.close.odds) || '2.10', 'Х': toDec(ml.draw && ml.draw.close && ml.draw.close.odds) || '3.40', 'П2': toDec(ml.away && ml.away.close && ml.away.close.odds) || '3.20' }));
 
-      return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\', \'' + ev.id + '\')"' +
+         return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\', \'' + ev.id + '\', \'' + oddsData + '\')"' +
+
  'style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
         '<div><div style="font-size:12px;font-weight:800;">' + title + scoreInfo + '</div><div style="font-size:10px;color:var(--muted);">' + liveBadge + dt + '</div></div>' +
                 '<div style="display:flex;gap:6px;align-items:center;">' +
@@ -1028,8 +1046,9 @@ async function loadRealMatches() {
 }
 
 let activeRealMeta = null;
-function pickRealMatch(title, eventId) {
-  activeRealMeta = { eventId: String(eventId) };
+function pickRealMatch(title, eventId, oddsStr) {
+  activeRealMeta = { eventId: String(eventId), odds: oddsStr ? JSON.parse(decodeURIComponent(oddsStr)) : null };
+
   const isExp = document.getElementById('btnModeExpress').classList.contains('active');
   const target = document.getElementById(isExp ? 'expMatch' : 'inMatch');
   target.value = title;
@@ -1115,38 +1134,125 @@ async function syncRealResults(silent = false) {
 async function openLineups(eventId, league, title) {
   const modal = document.getElementById('lineupModal');
   const body = document.getElementById('lineupBody');
-  document.getElementById('lineupTitle').textContent = '📋 ' + title;
-  body.innerHTML = '<div style="text-align:center;padding:14px;color:var(--muted);">⏳ Загружаем составы с ESPN...</div>';
+  document.getElementById('lineupTitle').textContent = '📊 ' + title;
+  body.innerHTML = '<div style="text-align:center;padding:14px;color:var(--muted);">⏳ Загружаем матч-центр с ESPN...</div>';
   modal.style.display = 'block';
 
   try {
     const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + league + '/summary?event=' + eventId);
     if (!res.ok) throw new Error('Не удалось получить данные матча');
     const data = await res.json();
-    const rosters = data.rosters || [];
+    let html = '';
 
+    // 1. Счёт, голы и карточки
+    const comp = data.header && data.header.competitions && data.header.competitions[0];
+    if (comp) {
+      const h = comp.competitors.find(c => c.homeAway === 'home');
+      const a = comp.competitors.find(c => c.homeAway === 'away');
+      const st = comp.status && comp.status.type;
+      const scoreTxt = (st && st.state !== 'pre') ? (h.score + ' : ' + a.score) : 'vs';
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;text-align:center;">' +
+        '<div style="font-size:18px;font-weight:900;color:var(--green);">' + scoreTxt + '</div>' +
+        '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + (st ? st.shortDetail : '') + '</div>';
+
+      const details = (comp.details || []).filter(d => d.scoringPlay || d.yellowCard || d.redCard);
+      if (details.length) {
+        html += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);text-align:left;font-size:11px;">' +
+          details.map(d => {
+            const icon = d.scoringPlay ? '⚽' : (d.redCard ? '🟥' : '🟨');
+            const min = d.clock ? d.clock.displayValue : '';
+            const who = (d.athletesInvolved && d.athletesInvolved[0]) ? d.athletesInvolved[0].displayName : '';
+            return '<div style="padding:2px 0;">' + icon + ' <b>' + min + '</b> ' + who + '</div>';
+          }).join('') + '</div>';
+      }
+      html += '</div>';
+    }
+
+    // 2. Статистика матча (Владение, Удары, В створ, Угловые)
+    const bsTeams = (data.boxscore && data.boxscore.teams) || [];
+    if (bsTeams.length === 2 && bsTeams[0].statistics && bsTeams[0].statistics.length) {
+      const mapStats = arr => Object.fromEntries(arr.map(s => [s.name, s.displayValue]));
+      const s0 = mapStats(bsTeams[0].statistics);
+      const s1 = mapStats(bsTeams[1].statistics);
+      const rows = [
+        ['Владение мячом', (s0.possessionPct || '50') + '%', (s1.possessionPct || '50') + '%'],
+        ['Всего ударов', s0.totalShots || '0', s1.totalShots || '0'],
+        ['Удары в створ', s0.shotsOnTarget || '0', s1.shotsOnTarget || '0'],
+        ['Угловые', s0.wonCorners || '0', s1.wonCorners || '0']
+      ];
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">' +
+        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">📈 СТАТИСТИКА МАТЧА:</div>' +
+        rows.map(r => '<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11px;border-bottom:1px solid rgba(255,255,255,0.05);"><b>' + r[1] + '</b><span style="color:var(--muted);">' + r[0] + '</span><b>' + r[2] + '</b></div>').join('') +
+        '</div>';
+    }
+
+    // 3. Составы команд
+    const rosters = data.rosters || [];
     if (!rosters.length || !rosters[0].roster || !rosters[0].roster.length) {
-      body.innerHTML = '<div style="text-align:center;padding:12px;color:var(--muted);">Стартовые составы ещё не объявлены.<br><span style="font-size:11px;">Обычно они появляются за 45–60 минут до начала матча.</span></div>';
+      html += '<div style="text-align:center;padding:10px;color:var(--muted);font-size:11px;">Стартовые составы ещё не объявлены (появляются за 45–60 мин до игры).</div>';
+    } else {
+      html += rosters.map(r => {
+        const teamName = trTeam(r.team.shortDisplayName || r.team.displayName);
+        const formation = r.formation ? ' <span style="color:var(--gold);font-size:11px;">(' + r.formation + ')</span>' : '';
+        const starters = r.roster.filter(p => p.starter);
+        const subs = r.roster.filter(p => !p.starter);
+        const fmtPlayer = p => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+          '<span><b style="color:var(--green);margin-right:4px;">' + (p.jersey || '—') + '</b> ' + p.athlete.displayName + '</span>' +
+          '<span style="color:var(--muted);font-size:10px;">' + (p.position ? p.position.abbreviation : '') + '</span></div>';
+
+        return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">' +
+          '<div style="font-weight:900;font-size:13px;margin-bottom:6px;color:#fff;">⚽ ' + teamName + formation + '</div>' +
+          '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:4px;">СТАРТОВЫЙ СОСТАВ:</div>' + starters.map(fmtPlayer).join('') +
+          (subs.length ? '<div style="font-size:10px;color:var(--muted);font-weight:800;margin:8px 0 4px;">ЗАПАСНЫЕ:</div>' + subs.map(fmtPlayer).join('') : '') +
+          '</div>';
+      }).join('');
+    }
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
+  }
+}
+
+async function openStandings() {
+  const sel = document.getElementById('fdLeagueSelect');
+  const league = sel.value;
+  const leagueName = sel.options[sel.selectedIndex].text;
+  const modal = document.getElementById('lineupModal');
+  const body = document.getElementById('lineupBody');
+  document.getElementById('lineupTitle').textContent = '🏆 Таблица: ' + leagueName;
+  body.innerHTML = '<div style="text-align:center;padding:14px;color:var(--muted);">⏳ Загружаем таблицу...</div>';
+  modal.style.display = 'block';
+
+  try {
+    const res = await fetch('https://site.api.espn.com/apis/v2/sports/soccer/' + league + '/standings');
+    if (!res.ok) throw new Error('Таблица недоступна');
+    const data = await res.json();
+    const entries = (data.children && data.children[0] && data.children[0].standings && data.children[0].standings.entries) || [];
+    if (!entries.length) {
+      body.innerHTML = '<div style="text-align:center;padding:12px;color:var(--muted);">Нет данных по таблице для этой лиги.</div>';
       return;
     }
 
-    body.innerHTML = rosters.map(r => {
-      const teamName = trTeam(r.team.shortDisplayName || r.team.displayName);
-      const formation = r.formation ? ' <span style="color:var(--gold);font-size:11px;">(' + r.formation + ')</span>' : '';
-      const starters = r.roster.filter(p => p.starter);
-      const subs = r.roster.filter(p => !p.starter);
-
-      const fmtPlayer = p => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
-        '<span><b style="color:var(--green);margin-right:4px;">' + (p.jersey || '—') + '</b> ' + p.athlete.displayName + '</span>' +
-        '<span style="color:var(--muted);font-size:10px;">' + (p.position ? p.position.abbreviation : '') + '</span></div>';
-
-      return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">' +
-        '<div style="font-weight:900;font-size:13px;margin-bottom:6px;color:#fff;">⚽ ' + teamName + formation + '</div>' +
-        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:4px;">СТАРТОВЫЙ СОСТАВ:</div>' +
-        starters.map(fmtPlayer).join('') +
-        (subs.length ? '<div style="font-size:10px;color:var(--muted);font-weight:800;margin:8px 0 4px;">ЗАПАСНЫЕ:</div>' + subs.map(fmtPlayer).join('') : '') +
-        '</div>';
+    const rows = entries.map((en, idx) => {
+      const name = trTeam(en.team.shortDisplayName || en.team.displayName);
+      const getStat = n => { const s = en.stats.find(x => x.name === n); return s ? s.displayValue : '0'; };
+      const rank = getStat('rank') || (idx + 1);
+      const gp = getStat('gamesPlayed');
+      const gd = getStat('pointDifferential');
+      const pts = getStat('points');
+      return '<tr style="border-bottom:1px solid rgba(255,255,255,0.06);">' +
+        '<td style="padding:5px 4px;color:var(--muted);font-weight:800;">' + rank + '</td>' +
+        '<td style="padding:5px 4px;font-weight:700;color:#fff;">' + name + '</td>' +
+        '<td style="padding:5px 4px;text-align:center;color:var(--muted);">' + gp + '</td>' +
+        '<td style="padding:5px 4px;text-align:center;color:var(--muted);">' + gd + '</td>' +
+        '<td style="padding:5px 4px;text-align:right;font-weight:900;color:var(--green);">' + pts + '</td></tr>';
     }).join('');
+
+    body.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
+      '<thead><tr style="color:var(--muted);border-bottom:1px solid var(--border);font-size:10px;">' +
+      '<th style="text-align:left;padding:4px;">#</th><th style="text-align:left;padding:4px;">Клуб</th>' +
+      '<th style="padding:4px;">И</th><th style="padding:4px;">РМ</th><th style="text-align:right;padding:4px;">О</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
   } catch (e) {
     body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
   }
