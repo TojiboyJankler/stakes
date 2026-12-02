@@ -85,16 +85,7 @@
 <body>
 
 <div class="header">
-      <div class="logo" style="display:flex;align-items:center;gap:7px;">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#stGrad)" stroke="#00e701" stroke-width="1.5"/>
-        <path d="M13 6.5L8.5 13H12L11 17.5L15.5 11H12L13 6.5Z" fill="#0b0e14"/>
-        <defs><linearGradient id="stGrad" x1="4" y1="2" x2="20" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#00e701"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-      </svg>
-      <span style="font-weight:900;font-style:italic;letter-spacing:1.5px;font-size:21px;background:linear-gradient(90deg,#ffffff 30%,#00e701 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">STAKES</span>
-      <span class="badge-virt" style="font-style:normal;">v12</span>
-    </div>
-
+  <div class="logo">STAKES <span class="badge-virt">v12</span></div>
 
   <div class="wallet">
     <span id="topBalance">920.00</span> ₽
@@ -1107,6 +1098,14 @@ function trTeam(name) {
   return TEAM_RU[name] || name;
 }
 
+function setFdApiKey() {
+  const cur = localStorage.getItem('stakes_fd_key') || '';
+  const k = prompt('Вставь бесплатный API-ключ с сайта football-data.org:', cur);
+  if (k !== null) {
+    localStorage.setItem('stakes_fd_key', k.trim());
+    alert('Ключ сохранён!');
+  }
+}
 const TEAM_LOGOS = {};
 
 let liveOnlyMode = false;
@@ -1287,24 +1286,10 @@ async function openLineups(eventId, league, title) {
       const h = comp.competitors.find(c => c.homeAway === 'home');
       const a = comp.competitors.find(c => c.homeAway === 'away');
       const st = comp.status && comp.status.type;
-            const hName = trTeam(h.team.shortDisplayName || h.team.displayName);
-      const aName = trTeam(a.team.shortDisplayName || a.team.displayName);
-      const mkCrest = (t, nm) => '<div style="width:34px;height:34px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#' + (t.color || '22c55e') + ' 55%,#' + (t.alternateColor || '0b0e14') + ' 55%);border:1.5px solid rgba(255,255,255,0.4);font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;">' + (nm[0] || '⚽') + '</div>';
-      const localDt = comp.date ? new Date(comp.date).toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-      const venue = (comp.venue && comp.venue.fullName) ? ('🏟️ ' + comp.venue.fullName) : '';
-      const scoreTxt = (st && st.state !== 'pre') ? (h.score + ' : ' + a.score) : 'VS';
-      const statusBadge = st && st.state === 'in' ? ('<span style="color:var(--red);font-weight:800;">🔴 LIVE ' + st.shortDetail + '</span>') : (st && st.state === 'post' ? 'Завершён' : ('🕒 ' + localDt));
-      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 8px;margin-bottom:10px;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-          '<div style="flex:1;text-align:center;">' + mkCrest(h.team, hName) + '<div style="font-size:12px;font-weight:800;line-height:1.2;">' + hName + '</div></div>' +
-          '<div style="text-align:center;min-width:85px;">' +
-            '<div style="font-size:22px;font-weight:900;color:var(--green);letter-spacing:1px;">' + scoreTxt + '</div>' +
-            '<div style="font-size:10px;color:var(--muted);margin-top:3px;">' + statusBadge + '</div>' +
-          '</div>' +
-          '<div style="flex:1;text-align:center;">' + mkCrest(a.team, aName) + '<div style="font-size:12px;font-weight:800;line-height:1.2;">' + aName + '</div></div>' +
-        '</div>' +
-        (venue ? '<div style="text-align:center;font-size:10px;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);">' + venue + '</div>' : '');
-
+      const scoreTxt = (st && st.state !== 'pre') ? (h.score + ' : ' + a.score) : 'vs';
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;text-align:center;">' +
+        '<div style="font-size:18px;font-weight:900;color:var(--green);">' + scoreTxt + '</div>' +
+        '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + (st ? st.shortDetail : '') + '</div>';
 
       const details = (comp.details || []).filter(d => d.scoringPlay || d.yellowCard || d.redCard);
       if (details.length) {
@@ -1358,52 +1343,6 @@ async function openLineups(eventId, league, title) {
           '</div>';
       }).join('');
     }
-        // 4. Предматчевая аналитика (Бомбардиры, Форма 5 матчей, Личные встречи H2H)
-    const leaders = data.leaders || [];
-    if (leaders.length >= 2) {
-         const getTop = (tm, cat, idx) => {
-     const arr = tm.leaders || [];
-     const c = arr.find(x => (x.name || '').toLowerCase().includes(cat)) || arr[idx];
-     const l = c && c.leaders && c.leaders[0];
-     return l && l.athlete ? (l.athlete.shortName + ' (' + l.displayValue + ')') : '—';
-   };
-
-      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
-        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">⚽ ЛИДЕРЫ СЕЗОНА:</div>' +
-        '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><b>' + getTop(leaders[0], 'goals') + '</b><span style="color:var(--muted);">Голы</span><b>' + getTop(leaders[1], 'goals') + '</b></div>' +
-        '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;"><b>' + getTop(leaders[0], 'assists') + '</b><span style="color:var(--muted);">Ассисты</span><b>' + getTop(leaders[1], 'assists') + '</b></div>' +
-      '</div>';
-    }
-
-    const formArr = data.form || [];
-    if (formArr.length) {
-      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
-        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">🔥 ФОРМА КОМАНД (ПОСЛЕДНИЕ 5 ИГР):</div>' +
-        formArr.map(f => {
-          const tn = trTeam(f.team && (f.team.shortDisplayName || f.team.displayName) || '');
-          const badges = (f.events || []).slice(0, 5).map(ev => {
-            const r = ev.gameResult || '';
-            const bg = r === 'W' ? 'var(--green)' : (r === 'L' ? 'var(--red)' : 'var(--yellow)');
-            const txt = r === 'W' ? 'В' : (r === 'L' ? 'П' : 'Н');
-            return '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:4px;background:' + bg + ';color:#0b0e14;font-weight:900;font-size:10px;margin-left:3px;" title="' + (ev.score || '') + '">' + txt + '</span>';
-          }).join('');
-          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px;"><b>' + tn + '</b><div>' + badges + '</div></div>';
-        }).join('') +
-      '</div>';
-    }
-
-    const h2h = (data.headToHeadGames && data.headToHeadGames[0] && data.headToHeadGames[0].events) || [];
-    if (h2h.length) {
-      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
-        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">⚔️ ПОСЛЕДНИЕ ЛИЧНЫЕ ВСТРЕЧИ (H2H):</div>' +
-        h2h.slice(0, 5).map(g => {
-          const dt = g.gameDate ? new Date(g.gameDate).toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit'}) : '';
-          const vs = trTeam(g.opponent && (g.opponent.shortDisplayName || g.opponent.displayName) || '');
-          return '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span style="color:var(--muted);">' + dt + '</span><span>vs ' + vs + '</span><b style="color:var(--green);">' + (g.score || '') + '</b></div>';
-        }).join('') +
-      '</div>';
-    }
-
     body.innerHTML = html;
   } catch (e) {
     body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
