@@ -287,6 +287,17 @@
     <button class="btn-sec" onclick="closeModal('pushupsModal')">Закрыть</button>
   </div>
 </div>
+<!-- МОДАЛКА СОСТАВОВ -->
+<div id="lineupModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:999;padding:14px;overflow-y:auto;">
+  <div class="card" style="max-width:480px;margin:16px auto;border-color:var(--green);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;">
+      <strong id="lineupTitle" style="font-size:13px;color:var(--green);">📋 Составы команд</strong>
+      <button onclick="document.getElementById('lineupModal').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:18px;font-weight:bold;cursor:pointer;">✕</button>
+    </div>
+    <div id="lineupBody" style="font-size:12px;line-height:1.45;">⏳ Загружаем составы...</div>
+  </div>
+</div>
+
 <script>
 const DEFAULT_BETS = [
   {id:1001, type:'single', match:'Челси — Манчестер Сити', pick:'П2', amount:100, odds:2.05, status:'win'},
@@ -1006,7 +1017,10 @@ async function loadRealMatches() {
       return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\', \'' + ev.id + '\')"' +
  'style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
         '<div><div style="font-size:12px;font-weight:800;">' + title + scoreInfo + '</div><div style="font-size:10px;color:var(--muted);">' + liveBadge + dt + '</div></div>' +
-        '<span style="color:var(--green);font-size:11px;font-weight:800;">+ В купон</span></div>';
+                '<div style="display:flex;gap:6px;align-items:center;">' +
+        '<button onclick="event.stopPropagation();openLineups(\'' + ev.id + '\',\'' + league + '\',\'' + title.replace(/'/g, "\\'") + '\')" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">📋 Составы</button>' +
+        '<span style="color:var(--green);font-size:11px;font-weight:800;">+ В купон</span></div></div>';
+
     }).join('');
   } catch (e) {
     box.innerHTML = '<div style="font-size:11px;color:var(--red);text-align:center;padding:6px;">❌ ' + e.message + '</div>';
@@ -1035,7 +1049,7 @@ function checkOutcome(pick, hScore, aScore) {
   return null;
 }
 
-async function syncRealResults() {
+async function syncRealResults(silent = false) {
   const btn = document.getElementById('btnSyncResults');
   if (btn) btn.textContent = '⏳ Проверяем завершённые матчи...';
 
@@ -1091,14 +1105,57 @@ async function syncRealResults() {
 
     saveState();
     if (btn) btn.textContent = '🔄 Сверить результаты реальных матчей';
-    alert(updatedCount ? 'Обновлено событий: ' + updatedCount + '!' : 'Новых завершённых матчей по твоим купонам пока нет.');
+        if (!silent) alert(updatedCount ? 'Обновлено событий: ' + updatedCount + '!' : 'Новых завершённых матчей по твоим купонам пока нет.');
+
   } catch (e) {
     if (btn) btn.textContent = '🔄 Сверить результаты реальных матчей';
-    alert('Ошибка синхронизации: ' + e.message);
+   if (!silent) alert('Ошибка синхронизации: ' + e.message);
+  }
+}
+async function openLineups(eventId, league, title) {
+  const modal = document.getElementById('lineupModal');
+  const body = document.getElementById('lineupBody');
+  document.getElementById('lineupTitle').textContent = '📋 ' + title;
+  body.innerHTML = '<div style="text-align:center;padding:14px;color:var(--muted);">⏳ Загружаем составы с ESPN...</div>';
+  modal.style.display = 'block';
+
+  try {
+    const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + league + '/summary?event=' + eventId);
+    if (!res.ok) throw new Error('Не удалось получить данные матча');
+    const data = await res.json();
+    const rosters = data.rosters || [];
+
+    if (!rosters.length || !rosters[0].roster || !rosters[0].roster.length) {
+      body.innerHTML = '<div style="text-align:center;padding:12px;color:var(--muted);">Стартовые составы ещё не объявлены.<br><span style="font-size:11px;">Обычно они появляются за 45–60 минут до начала матча.</span></div>';
+      return;
+    }
+
+    body.innerHTML = rosters.map(r => {
+      const teamName = trTeam(r.team.shortDisplayName || r.team.displayName);
+      const formation = r.formation ? ' <span style="color:var(--gold);font-size:11px;">(' + r.formation + ')</span>' : '';
+      const starters = r.roster.filter(p => p.starter);
+      const subs = r.roster.filter(p => !p.starter);
+
+      const fmtPlayer = p => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+        '<span><b style="color:var(--green);margin-right:4px;">' + (p.jersey || '—') + '</b> ' + p.athlete.displayName + '</span>' +
+        '<span style="color:var(--muted);font-size:10px;">' + (p.position ? p.position.abbreviation : '') + '</span></div>';
+
+      return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">' +
+        '<div style="font-weight:900;font-size:13px;margin-bottom:6px;color:#fff;">⚽ ' + teamName + formation + '</div>' +
+        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:4px;">СТАРТОВЫЙ СОСТАВ:</div>' +
+        starters.map(fmtPlayer).join('') +
+        (subs.length ? '<div style="font-size:10px;color:var(--muted);font-weight:800;margin:8px 0 4px;">ЗАПАСНЫЕ:</div>' + subs.map(fmtPlayer).join('') : '') +
+        '</div>';
+    }).join('');
+  } catch (e) {
+    body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
   }
 }
 
 renderAll();
+setInterval(() => syncRealResults(true), 300000);
+setTimeout(() => syncRealResults(true), 3000);
+
 </script>
 </body>
 </html>
