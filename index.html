@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>STAKES — VIRT v8</title>
+<title>STAKES — v10</title>
 <style>
   :root {
     --bg: #0f212e;
@@ -85,10 +85,10 @@
 <body>
 
 <div class="header">
-  <div class="logo">STAKES <span class="badge-virt">VIRT v8</span></div>
+  <div class="logo">STAKES <span class="badge-virt">v10</span></div>
 
   <div class="wallet">
-    <span id="topBalance">920.00</span> VIRT
+    <span id="topBalance">920.00</span> ₽
     <button class="btn-pushups" onclick="openModal('pushupsModal')">💪</button>
   </div>
 </div>
@@ -121,11 +121,13 @@
       <option value="ger.1">🇩🇪 Бундеслига (Германия)</option>
       <option value="ita.1">🇮🇹 Серия А (Италия)</option>
       <option value="fra.1">🇫🇷 Лига 1 (Франция)</option>
-    </select>
-    <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <button class="btn-main" style="flex:1;padding:9px;font-size:13px;" onclick="loadRealMatches()">🔄 Загрузить</button>
-      <button class="btn-sec" style="flex:1;padding:9px;font-size:13px;" onclick="openStandings()">🏆 Таблица</button>
+          </select>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button class="btn-main" style="flex:1.2;padding:9px 6px;font-size:12px;" onclick="loadRealMatches()">🔄 Загрузить</button>
+      <button id="btnLiveOnly" class="btn-sec" style="flex:0.9;padding:9px 6px;font-size:12px;" onclick="toggleLiveFilter()">🔴 LIVE</button>
+      <button class="btn-sec" style="flex:1;padding:9px 6px;font-size:12px;" onclick="openStandings()">🏆 Таблица</button>
     </div>
+
 
     <div id="realMatchesBox" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
      <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">Выбери лигу и нажми «Загрузить»</div>
@@ -157,10 +159,10 @@
         <button class="chip" onclick="setAmt(135)">135</button>
         <button class="chip" onclick="setAmt('MAX')">MAX</button>
       </div>
-      <input type="number" id="inAmount" placeholder="Сумма VIRT" oninput="updatePreview()">
+      <input type="number" id="inAmount" placeholder="Сумма ₽" oninput="updatePreview()">
       <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px;">
         <span>Возможная выплата:</span>
-        <strong style="color:var(--green)" id="payoutPreview">0.00 VIRT</strong>
+        <strong style="color:var(--green)" id="payoutPreview">0.00 ₽</strong>
       </div>
       <button class="btn-main" onclick="placeSingleBet()">Сделать ставку</button>
     </div>
@@ -177,10 +179,10 @@
         <span style="color:var(--muted)">Общий кэф экспресса:</span>
         <strong style="color:var(--yellow)" id="expTotalOdds">1.00</strong>
       </div>
-      <input type="number" id="expAmount" placeholder="Сумма на экспресс VIRT" oninput="updateExpPreview()">
+      <input type="number" id="expAmount" placeholder="Сумма на экспресс ₽" oninput="updateExpPreview()">
       <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px;">
         <span>Возможная выплата:</span>
-        <strong style="color:var(--green)" id="expPayoutPreview">0.00 VIRT</strong>
+        <strong style="color:var(--green)" id="expPayoutPreview">0.00 ₽</strong>
       </div>
       <button class="btn-main" onclick="placeExpressBet()">Оформить экспресс</button>
     </div>
@@ -212,7 +214,7 @@
       <strong style="font-size:16px;">🧠 Футбольный квиз</strong>
       <span class="badge-virt" id="quizProgressBadge">Пройдено: 0 / 100</span>
     </div>
-    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">100 уникальных вопросов без повторов. Призовой раунд (5 вопросов) даёт <b>+10 XP</b> и <b>+15 VIRT</b> за каждый верный ответ раз в 24 часа.</p>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">100 уникальных вопросов без повторов. Призовой раунд (5 вопросов) даёт <b>+10 XP</b> и <b>+15 ₽</b> за каждый верный ответ раз в 24 часа.</p>
     <div id="quizMenu">
       <button class="btn-main" id="btnStartDailyQuiz" onclick="startQuiz(true)" style="margin-bottom:8px;">🎁 Призовой раунд (5 вопросов)</button>
       <button class="btn-sec" onclick="startQuiz(false)">⚽ Свободная тренировка (без наград)</button>
@@ -256,7 +258,7 @@
   <div class="card">
     <strong style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Управление и APK</strong>
     <button class="btn-sec" onclick="exportBackup()">💾 Скачать резервную копию (JSON)</button>
-    <button class="btn-sec" style="color:var(--red);border-color:var(--red);" onclick="resetForFriends()">🔄 Сбросить профиль до нуля (1000 VIRT для APK/друзей)</button>
+    <button class="btn-sec" style="color:var(--red);border-color:var(--red);" onclick="resetForFriends()">🔄 Сбросить профиль до нуля (1000 ₽ для APK/друзей)</button>
   </div>
 </div>
 
@@ -278,11 +280,11 @@
 </div><div class="modal" id="pushupsModal">
   <div class="modal-box">
     <strong style="font-size:16px;display:block;margin-bottom:6px;">💪 Спортивная перезагрузка</strong>
-    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">1 отжимание = 10 VIRT (лимит 100 в день). Выполнено сегодня: <b id="pushupsDoneText" style="color:var(--green)">0 / 100</b></p>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">1 отжимание = 10 ₽ (лимит 100 в день). Выполнено сегодня: <b id="pushupsDoneText" style="color:var(--green)">0 / 100</b></p>
     <div class="chips">
-      <button class="chip" onclick="addPushups(10)">+10 отжиманий (+100 VIRT)</button>
-      <button class="chip" onclick="addPushups(25)">+25 отжиманий (+250 VIRT)</button>
-      <button class="chip" onclick="addPushups(50)">+50 отжиманий (+500 VIRT)</button>
+      <button class="chip" onclick="addPushups(10)">+10 отжиманий (+100 ₽)</button>
+      <button class="chip" onclick="addPushups(25)">+25 отжиманий (+250 ₽)</button>
+      <button class="chip" onclick="addPushups(50)">+50 отжиманий (+500 ₽)</button>
     </div>
     <button class="btn-sec" onclick="closeModal('pushupsModal')">Закрыть</button>
   </div>
@@ -611,7 +613,7 @@ function setAmt(val) {
 function updatePreview() {
   const amt = parseFloat(document.getElementById('inAmount').value) || 0;
   const odds = parseFloat((document.getElementById('inOdds').value || '').replace(',', '.')) || 0;
-  document.getElementById('payoutPreview').textContent = (amt * odds).toFixed(2) + ' VIRT';
+  document.getElementById('payoutPreview').textContent = (amt * odds).toFixed(2) + ' ₽';
 }
 
 function placeSingleBet() {
@@ -625,7 +627,7 @@ function placeSingleBet() {
     alert('Заполни все поля корректно!'); return;
   }
   if (amount > s.free + 0.001) {
-    alert('Недостаточно свободных виртов! Доступно: ' + s.free.toFixed(2)); return;
+    alert('Недостаточно свободных рублей! Доступно: ' + s.free.toFixed(2)); return;
   }
     state.bets.push({ id: Date.now() % 10000, type: 'single', match, pick, amount, odds, status: 'active', meta: activeRealMeta });
   activeRealMeta = null;
@@ -667,7 +669,7 @@ function renderTempLegs() {
 function updateExpPreview() {
   const amt = parseFloat(document.getElementById('expAmount').value) || 0;
   const odds = parseFloat(document.getElementById('expTotalOdds').textContent) || 1;
-  document.getElementById('expPayoutPreview').textContent = (amt * odds).toFixed(2) + ' VIRT';
+  document.getElementById('expPayoutPreview').textContent = (amt * odds).toFixed(2) + ' ₽';
 }
 
 function placeExpressBet() {
@@ -675,7 +677,7 @@ function placeExpressBet() {
   const amount = parseFloat(document.getElementById('expAmount').value);
   const s = calcStats();
   if (!amount || amount <= 0) { alert('Введи сумму ставки!'); return; }
-  if (amount > s.free + 0.001) { alert('Недостаточно свободных виртов!'); return; }
+  if (amount > s.free + 0.001) { alert('Недостаточно свободных рублей!'); return; }
   const totalOdds = parseFloat(tempLegs.reduce((acc, l) => acc * l.odds, 1).toFixed(2));
   const picksStr = tempLegs.map(l => l.pick).join(' + ');
   state.bets.push({
@@ -732,7 +734,7 @@ function renderBets() {
       ? '<button class="del-btn" onclick="deleteBet(' + b.id + ')">✕</button><div class="bet-actions"><button class="btn-win" onclick="settleBet(' + b.id + ',\'win\')">✅ Зашло</button><button class="btn-loss" onclick="settleBet(' + b.id + ',\'loss\')">❌ Мимо</button><button class="btn-co" onclick="openCashout(' + b.id + ')">💸 Кэшаут</button></div>'
       : '';
     const payVal = (b.status === 'cashout' ? b.cashoutVal : b.amount * b.odds).toFixed(2);
-    return '<div class="bet-card ' + (isExp ? 'express' : '') + '"><div class="bet-top"><span>Купон #' + b.id + ' • <b style="color:' + (isExp ? 'var(--purple)' : 'var(--muted)') + '">' + (isExp ? 'Экспресс' : 'Ординар') + '</b></span><span>' + statusLabel + '</span></div><div class="bet-title">' + b.match + '</div>' + legsHtml + '<div class="bet-meta"><span class="pick-badge">' + b.pick + '</span><span class="odds-badge">@ ' + b.odds.toFixed(2) + '</span></div><div class="bet-money"><span>Ставка: <b>' + b.amount + ' VIRT</b></span><span>Выплата: <b style="color:var(--green)">' + payVal + '</b></span></div>' + actionsHtml + '</div>';
+    return '<div class="bet-card ' + (isExp ? 'express' : '') + '"><div class="bet-top"><span>Купон #' + b.id + ' • <b style="color:' + (isExp ? 'var(--purple)' : 'var(--muted)') + '">' + (isExp ? 'Экспресс' : 'Ординар') + '</b></span><span>' + statusLabel + '</span></div><div class="bet-title">' + b.match + '</div>' + legsHtml + '<div class="bet-meta"><span class="pick-badge">' + b.pick + '</span><span class="odds-badge">@ ' + b.odds.toFixed(2) + '</span></div><div class="bet-money"><span>Ставка: <b>' + b.amount + ' ₽</b></span><span>Выплата: <b style="color:var(--green)">' + payVal + '</b></span></div>' + actionsHtml + '</div>';
   }).join('');
 }
 
@@ -742,7 +744,7 @@ function settleBet(id, status) {
 }
 
 function deleteBet(id) {
-  if (confirm('Отменить купон и вернуть вирты?')) {
+  if (confirm('Отменить купон и вернуть деньги?')) {
     state.bets = state.bets.filter(x => x.id !== id);
     saveState();
   }
@@ -752,14 +754,14 @@ function openCashout(id) {
   const b = state.bets.find(x => x.id === id);
   if (!b) return;
   const maxWin = b.amount * b.odds;
-  document.getElementById('coMatchLabel').textContent = b.match + ' (Ставка: ' + b.amount + ' VIRT, Макс: ' + maxWin.toFixed(2) + ')';
+  document.getElementById('coMatchLabel').textContent = b.match + ' (Ставка: ' + b.amount + ' ₽, Макс: ' + maxWin.toFixed(2) + ')';
   const opts = [
     { label: 'Команда проигрывает (40% от ставки)', val: b.amount * 0.4 },
     { label: 'Равная игра / До старта (85% от ставки)', val: b.amount * 0.85 },
     { label: 'Команда ведёт в счёте (75% от выплаты)', val: maxWin * 0.75 }
   ];
   document.getElementById('coOptions').innerHTML = opts.map(o =>
-    '<button class="btn-sec" style="display:flex;justify-content:space-between;margin:0;" onclick="confirmCashout(' + id + ', ' + o.val.toFixed(2) + ')"><span>' + o.label + '</span><b style="color:var(--green)">' + o.val.toFixed(2) + ' VIRT</b></button>'
+    '<button class="btn-sec" style="display:flex;justify-content:space-between;margin:0;" onclick="confirmCashout(' + id + ', ' + o.val.toFixed(2) + ')"><span>' + o.label + '</span><b style="color:var(--green)">' + o.val.toFixed(2) + ' ₽</b></button>'
   ).join('');
   openModal('cashoutModal');
 }
@@ -821,7 +823,7 @@ function nextQuizQuestion() {
   if (quizSession.idx >= 5) {
     if (quizSession.daily) {
       state.lastDailyQuiz = new Date().toISOString().slice(0, 10);
-      alert('Раунд завершён! Правильных ответов: ' + quizSession.score + '/5. Начислено: +' + (quizSession.score * 10) + ' XP и +' + (quizSession.score * 15) + ' VIRT!');
+      alert('Раунд завершён! Правильных ответов: ' + quizSession.score + '/5. Начислено: +' + (quizSession.score * 10) + ' XP и +' + (quizSession.score * 15) + ' ₽!');
     } else {
       alert('Тренировка окончена! Результат: ' + quizSession.score + ' из 5.');
     }
@@ -840,7 +842,7 @@ function renderQuests(s) {
     { id: 'q_exp', title: 'Мастер экспрессов', desc: 'Собрать 1 экспресс в конструкторе', cur: hasExp, max: 1, xp: 40, virt: 50 },
     { id: 'q_sniper', title: 'Снайпер высоких кэфов', desc: 'Выиграть 3 ставки с кэфом от 1.90', cur: Math.min(3, highWins), max: 3, xp: 60, virt: 80 },
     { id: 'q_quiz', title: 'Эрудит футбола', desc: 'Пройти 10 вопросов в квизе', cur: Math.min(10, state.usedQuiz.length), max: 10, xp: 50, virt: 70 },
-    { id: 'q_bank', title: 'Выход в уверенный плюс', desc: 'Достичь баланса 1100+ VIRT', cur: Math.min(1100, Math.floor(s.balance)), max: 1100, xp: 80, virt: 120 }
+    { id: 'q_bank', title: 'Выход в уверенный плюс', desc: 'Достичь баланса 1100+ ₽', cur: Math.min(1100, Math.floor(s.balance)), max: 1100, xp: 80, virt: 120 }
   ];
   document.getElementById('questsContainer').innerHTML = quests.map(q => {
     const done = q.cur >= q.max;
@@ -849,7 +851,7 @@ function renderQuests(s) {
     const btn = done && !claimed
       ? '<button class="btn-main" onclick="claimQuest(\'' + q.id + '\',' + q.xp + ',' + q.virt + ')">🎁 Забрать награду</button>'
       : (claimed ? '<div style="text-align:center;color:var(--green);font-size:12px;font-weight:700;">✅ Награда получена</div>' : '');
-    return '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>' + q.title + '</strong><span style="color:var(--green);font-size:12px;font-weight:800;">+' + q.xp + ' XP • +' + q.virt + ' VIRT</span></div><div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + q.desc + ' (' + q.cur + ' / ' + q.max + ')</div><div class="progress-bg" style="margin-bottom:8px;"><div class="progress-fill" style="width:' + pct + '%"></div></div>' + btn + '</div>';
+    return '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>' + q.title + '</strong><span style="color:var(--green);font-size:12px;font-weight:800;">+' + q.xp + ' XP • +' + q.virt + ' ₽</span></div><div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + q.desc + ' (' + q.cur + ' / ' + q.max + ')</div><div class="progress-bg" style="margin-bottom:8px;"><div class="progress-fill" style="width:' + pct + '%"></div></div>' + btn + '</div>';
   }).join('');
 }
 
@@ -867,7 +869,7 @@ function renderShop(s) {
     const isEquipped = item.cat === 'kit' && state.equippedKit === item.id;
     let btnHtml = '';
     if (!isOwned) {
-      btnHtml = '<button class="btn-main" style="padding:7px;font-size:12px;" onclick="buyItem(\'' + item.id + '\',' + item.price + ',\'' + item.cat + '\')">' + item.price + ' VIRT</button>';
+      btnHtml = '<button class="btn-main" style="padding:7px;font-size:12px;" onclick="buyItem(\'' + item.id + '\',' + item.price + ',\'' + item.cat + '\')">' + item.price + ' ₽</button>';
     } else if (item.cat === 'kit') {
       btnHtml = isEquipped
         ? '<button class="btn-sec" style="padding:7px;font-size:12px;margin:0;color:var(--green);" onclick="equipKit(\'default\')">Снять форму</button>'
@@ -881,8 +883,8 @@ function renderShop(s) {
 
 function buyItem(id, price, cat) {
   const s = calcStats();
-  if (s.free < price) { alert('Недостаточно свободных виртов! Нужно: ' + price + ' VIRT'); return; }
-  if (confirm('Купить за ' + price + ' VIRT?')) {
+  if (s.free < price) { alert('Недостаточно свободных рублей! Нужно: ' + price + ' ₽'); return; }
+  if (confirm('Купить за ' + price + ' ₽?')) {
     state.bonusVirt -= price;
     state.owned.push(id);
     if (cat === 'kit') state.equippedKit = id;
@@ -961,7 +963,7 @@ function exportBackup() {
 }
 
 function resetForFriends() {
-  if (confirm('Сбросить профиль до нуля (баланс 1000.00 VIRT, 0 XP, пустая комната) для друзей или APK?')) {
+  if (confirm('Сбросить профиль до нуля (баланс 1000.00 ₽, 0 XP, пустая комната) для друзей или APK?')) {
     state = { bets: [], bonusVirt: 0, bonusXp: 0, owned: [], equippedKit: 'default', usedQuiz: [], lastDailyQuiz: '', claimedQuests: [], questWeek: getWeekKey(), pushups: 0, pushupsDate: '' };
     saveState();
   }
@@ -997,35 +999,61 @@ function setFdApiKey() {
     alert('Ключ сохранён!');
   }
 }
+const TEAM_LOGOS = {};
+
+let liveOnlyMode = false;
+function toggleLiveFilter() {
+  liveOnlyMode = !liveOnlyMode;
+  const btn = document.getElementById('btnLiveOnly');
+  btn.style.borderColor = liveOnlyMode ? 'var(--red)' : 'var(--border)';
+  btn.style.color = liveOnlyMode ? 'var(--red)' : 'var(--text)';
+  loadRealMatches();
+}
 
 async function loadRealMatches() {
   const box = document.getElementById('realMatchesBox');
   const league = document.getElementById('fdLeagueSelect').value;
-
-  box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">⏳ Загружаем матчи...</div>';
-
+  box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">⏳ Загружаем расписание с ESPN...</div>';
   try {
-                const days = [0, 1, 2, 3, 4, 5, 6].map(i => new Date(Date.now() + i * 86400000).toISOString().slice(0, 10).replace(/-/g, ''));
-    const allRes = await Promise.all(days.map(d => fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + league + '/scoreboard?dates=' + d).then(r => r.ok ? r.json() : { events: [] })));
-    const events = allRes.flatMap(data => data.events || []);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(Date.now() + i * 86400000);
+      dates.push(d.toISOString().slice(0, 10).replace(/-/g, ''));
+    }
+    const allRes = await Promise.all(dates.map(dt =>
+      fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + league + '/scoreboard?dates=' + dt).then(r => r.ok ? r.json() : { events: [] })
+    ));
+    const events = allRes.flatMap(r => r.events || []);
 
-
-    if (!events.length) {
-      box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">Ближайших матчей пока нет</div>';
+      const shownEvents = liveOnlyMode ? events.filter(ev => ev.status.type.state === 'in') : events;
+    if (!shownEvents.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">' + (liveOnlyMode ? 'Сейчас нет матчей в прямом эфире' : 'Ближайших матчей пока нет') + '</div>';
       return;
     }
+    box.innerHTML = shownEvents.map(ev => {
 
-    box.innerHTML = events.map(ev => {
       const comp = ev.competitions[0];
       const homeObj = comp.competitors.find(c => c.homeAway === 'home');
       const awayObj = comp.competitors.find(c => c.homeAway === 'away');
       const h = trTeam(homeObj.team.shortDisplayName || homeObj.team.name);
       const a = trTeam(awayObj.team.shortDisplayName || awayObj.team.name);
+                 const mkBadge = (t, nm) => {
+        const c1 = '#' + (t.color || '22c55e'), c2 = '#' + (t.alternateColor || '0b0e14');
+        return '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,' + c1 + ' 55%,' + c2 + ' 55%);border:1px solid rgba(255,255,255,0.35);font-size:9px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;vertical-align:middle;margin:0 3px;">' + (nm[0] || '⚽') + '</span>';
+      };
+      const hLogo = mkBadge(homeObj.team, h);
+      const aLogo = mkBadge(awayObj.team, a);
+      TEAM_LOGOS[h] = hLogo; TEAM_LOGOS[a] = aLogo;
+
+ 
       const title = h + ' — ' + a;
       const dt = new Date(ev.date).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      
+const liveMin = ev.status.type.shortDetail || '';
       const st = ev.status.type.state;
       const scoreInfo = st !== 'pre' ? ' (' + homeObj.score + ':' + awayObj.score + ')' : '';
-      const liveBadge = st === 'in' ? '<span style="color:var(--red);font-weight:900;">● LIVE </span>' : '';
+      const liveBadge = st === 'in' ? '<span style="color:var(--red);font-weight:900;">● LIVE (' + liveMin + ') </span>' : '';
+
       const oddObj = (comp.odds && comp.odds[0]) ? comp.odds[0] : {};
       const ml = oddObj.moneyline || {};
       const toDec = am => !am ? null : (am > 0 ? (1 + am / 100) : (1 + 100 / Math.abs(am))).toFixed(2);
@@ -1034,7 +1062,8 @@ async function loadRealMatches() {
          return '<div onclick="pickRealMatch(\'' + title.replace(/'/g, "\\'") + '\', \'' + ev.id + '\', \'' + oddsData + '\')"' +
 
  'style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
-        '<div><div style="font-size:12px;font-weight:800;">' + title + scoreInfo + '</div><div style="font-size:10px;color:var(--muted);">' + liveBadge + dt + '</div></div>' +
+                '<div><div style="font-size:12px;font-weight:800;">' + hLogo + h + ' — ' + a + aLogo + scoreInfo + '</div><div style="font-size:10px;color:var(--muted);">' + liveBadge + dt + '</div></div>' +
+ 
                 '<div style="display:flex;gap:6px;align-items:center;">' +
         '<button onclick="event.stopPropagation();openLineups(\'' + ev.id + '\',\'' + league + '\',\'' + title.replace(/'/g, "\\'") + '\')" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">📋 Составы</button>' +
         '<span style="color:var(--green);font-size:11px;font-weight:800;">+ В купон</span></div></div>';
@@ -1235,6 +1264,9 @@ async function openStandings() {
 
     const rows = entries.map((en, idx) => {
       const name = trTeam(en.team.shortDisplayName || en.team.displayName);
+                  const logoImg = TEAM_LOGOS[name] || '<span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1e293b;border:1px solid rgba(255,255,255,0.2);font-size:9px;font-weight:900;color:#fff;vertical-align:middle;margin-right:6px;">' + (name[0] || '⚽') + '</span>';
+
+
       const getStat = n => { const s = en.stats.find(x => x.name === n); return s ? s.displayValue : '0'; };
       const rank = getStat('rank') || (idx + 1);
       const gp = getStat('gamesPlayed');
@@ -1242,7 +1274,7 @@ async function openStandings() {
       const pts = getStat('points');
       return '<tr style="border-bottom:1px solid rgba(255,255,255,0.06);">' +
         '<td style="padding:5px 4px;color:var(--muted);font-weight:800;">' + rank + '</td>' +
-        '<td style="padding:5px 4px;font-weight:700;color:#fff;">' + name + '</td>' +
+        '<td style="padding:5px 4px;font-weight:700;color:#fff;">' + logoImg + name + '</td>' +
         '<td style="padding:5px 4px;text-align:center;color:var(--muted);">' + gp + '</td>' +
         '<td style="padding:5px 4px;text-align:center;color:var(--muted);">' + gd + '</td>' +
         '<td style="padding:5px 4px;text-align:right;font-weight:900;color:var(--green);">' + pts + '</td></tr>';
