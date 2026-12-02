@@ -254,11 +254,20 @@ onclick="setAmt('MAX')">MAX</button>
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">🏠 Комната аналитика и экипировка</div>
     <svg id="roomSvg" width="100%" height="210" viewBox="0 0 320 210" style="background:#0b1620;border-radius:10px;border:1px solid var(--border);"></svg>
   </div>
-
+<div class="card" id="finSummaryBox"></div>
   <div class="card">
     <strong style="font-size:15px;display:block;margin-bottom:10px;">🛒 Магазин экипировки и комнаты</strong>
     <div class="shop-grid" id="shopContainer"></div>
   </div>
+    <div class="card" style="border-color:var(--green);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong style="font-size:14px;">⚽ Пенальти-Баттл</strong>
+          <div style="font-size:11px;color:var(--muted);">Дуэль 1 на 1 с другом или на ₽ против Бота</div>
+        </div>
+        <button class="btn-main" style="width:auto;padding:8px 14px;font-size:12px;" onclick="openPenalty()">Играть</button>
+      </div>
+    </div>
 
   <div class="card">
     <strong style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Управление и APK</strong>
@@ -302,6 +311,26 @@ onclick="setAmt('MAX')">MAX</button>
       <button onclick="document.getElementById('lineupModal').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:18px;font-weight:bold;cursor:pointer;">✕</button>
     </div>
     <div id="lineupBody" style="font-size:12px;line-height:1.45;">⏳ Загружаем составы...</div>
+  </div>
+</div>
+<div class="modal" id="penaltyModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:16px;">⚽ Пенальти-Баттл</strong>
+      <button class="btn-sec" style="width:auto;padding:4px 10px;margin:0;" onclick="closeModal('penaltyModal')">✕</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button id="penModeBot" class="btn-main" style="flex:1;padding:7px;font-size:12px;" onclick="setPenMode('bot')">🤖 Бот (на 50 ₽)</button>
+      <button id="penModePvp" class="btn-sec" style="flex:1;padding:7px;font-size:12px;" onclick="setPenMode('pvp')">👥 2 Игрока</button>
+    </div>
+    <div id="penScore" style="font-size:14px;font-weight:900;margin-bottom:6px;color:var(--green);">Счёт: 0 : 0 (Удар 1/5)</div>
+    <svg id="penSvg" width="100%" height="145" viewBox="0 0 280 145" style="background:#064e3b;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;"></svg>
+    <div id="penHint" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Выбери угол удара!</div>
+    <div id="penBtns" style="display:flex;gap:6px;">
+      <button class="btn-sec" style="flex:1;padding:10px 4px;margin:0;" onclick="penAct(0)">⬅️ Лево</button>
+      <button class="btn-sec" style="flex:1;padding:10px 4px;margin:0;" onclick="penAct(1)">⬆️ Центр</button>
+      <button class="btn-sec" style="flex:1;padding:10px 4px;margin:0;" onclick="penAct(2)">➡️ Право</button>
+    </div>
   </div>
 </div>
 
@@ -522,11 +551,7 @@ function getRank(xp) {
   return ranks.find(r => xp >= r.min && xp < r.max) || ranks[ranks.length - 1];
 }
 function renderAll() {
-  const wk = getWeekKey();
-  if (state.questWeek !== wk) {
-    state.questWeek = wk;
-    state.claimedQuests = [];
-  }
+
   const today = new Date().toISOString().slice(0, 10);
   if (state.pushupsDate !== today) {
     state.pushupsDate = today;
@@ -550,8 +575,28 @@ function renderAll() {
   renderQuests(s);
   renderShop(s);
   renderRoom();
+  const betTurnover = state.bets.reduce((a, b) => a + (b.amount || 0), 0);
+  const betWon = state.bets.filter(b => b.status === 'win').reduce((a, b) => a + (b.win || (b.amount * b.odds)), 0);
+  const betLost = state.bets.filter(b => b.status === 'lose' || b.status === 'lost' || b.status === 'loss').reduce((a, b) => a + (b.amount || 0), 0) + (state.penLost || 0);
 
-  document.getElementById('quizProgressBadge').textContent = 'Пройдено: ' + state.usedQuiz.length + ' / 100';
+  const betNet = betWon - (betLost + state.bets.filter(b => b.status === 'win').reduce((a, b) => a + (b.amount || 0), 0));
+  const shopSpent = SHOP_ITEMS.filter(it => (state.owned || []).includes(it.id)).reduce((a, it) => a + it.price, 0);
+  const finEl = document.getElementById('finSummaryBox');
+  if (finEl) {
+    finEl.innerHTML =
+      '<strong style="font-size:14px;display:block;margin-bottom:8px;">📊 Финансовая статистика</strong>' +
+              '<div style="background:#0f172a;padding:7px;border-radius:8px;">💰 Выиграно: <b style="color:var(--green);">+' + (betWon + (state.penWon || 0)).toFixed(0) + ' ₽</b></div>' +
+
+        '<div style="background:#0f172a;padding:7px;border-radius:8px;">📉 Проиграно: <b style="color:var(--red);">-' + betLost.toFixed(0) + ' ₽</b></div>' +
+        '<div style="background:#0f172a;padding:7px;border-radius:8px;">🔄 Оборот ставок: <b>' + betTurnover.toFixed(0) + ' ₽</b></div>' +
+        '<div style="background:#0f172a;padding:7px;border-radius:8px;">🛒 В магазине: <b style="color:var(--gold);">' + shopSpent + ' ₽</b></div>' +
+      '</div>' +
+      '<div style="margin-top:6px;padding:7px;background:#0f172a;border-radius:8px;font-size:12px;display:flex;justify-content:space-between;">' +
+        '<span>Чистый профит по пари:</span>' +
+        '<b style="color:' + (betNet >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (betNet >= 0 ? '+' : '') + betNet.toFixed(0) + ' ₽</b>' +
+      '</div>';
+  }
+ document.getElementById('quizProgressBadge').textContent = 'Пройдено: ' + state.usedQuiz.length + ' / 100';
   const dailyBtn = document.getElementById('btnStartDailyQuiz');
   if (state.lastDailyQuiz === today) {
     dailyBtn.textContent = '✅ Призовой раунд на сегодня пройден';
@@ -1351,6 +1396,98 @@ async function openStandings() {
     body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
   }
 }
+let pen = { mode:'bot', g1:0, g2:0, shot:1, step:0, kickDir:1, lock:false };
+
+function drawPenField(ballPos, keeperPos) {
+  const bx = [75, 140, 205][ballPos], by = ballPos === 1 && keeperPos === -1 ? 118 : 56;
+  const kx = [78, 140, 202][keeperPos === -1 ? 1 : keeperPos];
+  document.getElementById('penSvg').innerHTML =
+    '<rect x="35" y="18" width="210" height="72" fill="rgba(255,255,255,0.08)" stroke="#fff" stroke-width="4"/>' +
+    '<line x1="105" y1="18" x2="105" y2="90" stroke="rgba(255,255,255,0.2)"/><line x1="175" y1="18" x2="175" y2="90" stroke="rgba(255,255,255,0.2)"/>' +
+    '<line x1="35" y1="54" x2="245" y2="54" stroke="rgba(255,255,255,0.2)"/>' +
+    '<g transform="translate(' + (kx - 140) + ',0)">' +
+      '<circle cx="140" cy="46" r="8" fill="#fed7aa"/>' +
+      '<rect x="128" y="55" width="24" height="26" rx="5" fill="#f59e0b"/>' +
+      '<rect x="112" y="57" width="16" height="6" rx="3" fill="#f59e0b"/><rect x="152" y="57" width="16" height="6" rx="3" fill="#f59e0b"/>' +
+      '<circle cx="111" cy="60" r="4" fill="#fff"/><circle cx="169" cy="60" r="4" fill="#fff"/>' +
+    '</g>' +
+    '<circle cx="' + bx + '" cy="' + by + '" r="8" fill="#fff" stroke="#0f172a" stroke-width="2"/>';
+}
+
+function openPenalty() {
+  setPenMode('bot');
+  openModal('penaltyModal');
+}
+
+function setPenMode(m) {
+  if (m === 'bot') {
+    const s = calcStats();
+    if (s.free < 50) { alert('Для игры с Ботом нужно 50 ₽ свободного баланса!'); return; }
+  }
+  pen = { mode:m, g1:0, g2:0, shot:1, step:0, kickDir:1, lock:false };
+  document.getElementById('penModeBot').className = m === 'bot' ? 'btn-main' : 'btn-sec';
+  document.getElementById('penModePvp').className = m === 'pvp' ? 'btn-main' : 'btn-sec';
+  document.getElementById('penScore').textContent = m === 'bot' ? 'Голы: 0 / 5 (Нужно 3 для 100 ₽)' : 'Игрок 1 — 0 : 0 — Игрок 2 (Раунд 1/5)';
+  document.getElementById('penHint').textContent = m === 'bot' ? 'Ставка 50 ₽ принята! Выбери угол удара:' : 'Игрок 1 бьёт: тайно выбери угол!';
+  drawPenField(1, -1);
+}
+
+function penAct(dir) {
+  if (pen.lock) return;
+  if (pen.mode === 'bot') {
+    if (pen.shot === 1 && pen.g1 === 0 && !pen.paid) {
+      if (calcStats().free < 50) { alert('Недостаточно свободных рублей (нужно 50 ₽)!'); return; }
+            state.bonusVirt -= 50; state.penLost = (state.penLost || 0) + 50; pen.paid = true; saveState();
+    }
+    pen.lock = true;
+    const kDir = Math.floor(Math.random() * 3);
+    const goal = dir !== kDir;
+    if (goal) pen.g1++;
+    drawPenField(dir, kDir);
+    document.getElementById('penHint').innerHTML = goal ? '<b style="color:var(--green);">⚽ ГООООЛ!</b>' : '<b style="color:var(--red);">🧤 СЕЙВ ВРАТАРЯ!</b>';
+    setTimeout(() => {
+      pen.shot++; pen.lock = false;
+      if (pen.shot > 5) {
+        const win = pen.g1 >= 3;
+             if (win) { state.bonusVirt += 100; state.penWon = (state.penWon || 0) + 100; saveState(); }
+
+        document.getElementById('penScore').textContent = 'Итог: ' + pen.g1 + ' из 5 голов!';
+        document.getElementById('penHint').innerHTML = win ? '<b style="color:var(--green);">🏆 ПОБЕДА! +100 ₽ на баланс!</b>' : '<b style="color:var(--red);">❌ Не хватило голов (нужно 3+)</b>';
+        pen.shot = 1; pen.g1 = 0; pen.paid = false;
+      } else {
+        document.getElementById('penScore').textContent = 'Голы: ' + pen.g1 + ' / 5 (Удар ' + pen.shot + '/5)';
+        document.getElementById('penHint').textContent = 'Выбери угол следующего удара:';
+        drawPenField(1, -1);
+      }
+    }, 950);
+  } else {
+    if (pen.step === 0) {
+      pen.kickDir = dir; pen.step = 1;
+      document.getElementById('penHint').innerHTML = '<b style="color:var(--gold);">🔄 Передай телефон! Вратарь выбирает угол прыжка:</b>';
+    } else {
+      pen.lock = true;
+      const goal = pen.kickDir !== dir;
+      const shooter = pen.shot % 2 === 1 ? 1 : 2;
+      if (goal) { if (shooter === 1) pen.g1++; else pen.g2++; }
+      drawPenField(pen.kickDir, dir);
+      document.getElementById('penHint').innerHTML = goal ? '<b style="color:var(--green);">⚽ ГООООЛ!</b>' : '<b style="color:var(--red);">🧤 ВРАТАРЬ ПОТАЩИЛ!</b>';
+      setTimeout(() => {
+        pen.shot++; pen.step = 0; pen.lock = false;
+        const round = Math.ceil(pen.shot / 2);
+        document.getElementById('penScore').textContent = 'Игрок 1 — ' + pen.g1 + ' : ' + pen.g2 + ' — Игрок 2';
+        if (pen.shot > 10) {
+          const res = pen.g1 > pen.g2 ? '🏆 Победил Игрок 1!' : (pen.g2 > pen.g1 ? '🏆 Победил Игрок 2!' : '🤝 Боевая ничья!');
+          document.getElementById('penHint').innerHTML = '<b style="color:var(--green);">' + res + '</b>';
+          pen.shot = 1; pen.g1 = 0; pen.g2 = 0;
+        } else {
+          const nextShooter = pen.shot % 2 === 1 ? 'Игрок 1' : 'Игрок 2';
+          document.getElementById('penHint').textContent = 'Раунд ' + round + '/5 — ' + nextShooter + ' тайно выбирает удар:';
+          drawPenField(1, -1);
+        }
+      }, 950);
+    }
+  }
+}
 
 renderAll();
 setInterval(() => syncRealResults(true), 300000);
@@ -1358,4 +1495,4 @@ setTimeout(() => syncRealResults(true), 3000);
 
 </script>
 </body>
-</html>
+                                      </html>
