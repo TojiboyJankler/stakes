@@ -1358,6 +1358,52 @@ async function openLineups(eventId, league, title) {
           '</div>';
       }).join('');
     }
+        // 4. Предматчевая аналитика (Бомбардиры, Форма 5 матчей, Личные встречи H2H)
+    const leaders = data.leaders || [];
+    if (leaders.length >= 2) {
+         const getTop = (tm, cat, idx) => {
+     const arr = tm.leaders || [];
+     const c = arr.find(x => (x.name || '').toLowerCase().includes(cat)) || arr[idx];
+     const l = c && c.leaders && c.leaders[0];
+     return l && l.athlete ? (l.athlete.shortName + ' (' + l.displayValue + ')') : '—';
+   };
+
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
+        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">⚽ ЛИДЕРЫ СЕЗОНА:</div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><b>' + getTop(leaders[0], 'goals') + '</b><span style="color:var(--muted);">Голы</span><b>' + getTop(leaders[1], 'goals') + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;"><b>' + getTop(leaders[0], 'assists') + '</b><span style="color:var(--muted);">Ассисты</span><b>' + getTop(leaders[1], 'assists') + '</b></div>' +
+      '</div>';
+    }
+
+    const formArr = data.form || [];
+    if (formArr.length) {
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
+        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">🔥 ФОРМА КОМАНД (ПОСЛЕДНИЕ 5 ИГР):</div>' +
+        formArr.map(f => {
+          const tn = trTeam(f.team && (f.team.shortDisplayName || f.team.displayName) || '');
+          const badges = (f.events || []).slice(0, 5).map(ev => {
+            const r = ev.gameResult || '';
+            const bg = r === 'W' ? 'var(--green)' : (r === 'L' ? 'var(--red)' : 'var(--yellow)');
+            const txt = r === 'W' ? 'В' : (r === 'L' ? 'П' : 'Н');
+            return '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:4px;background:' + bg + ';color:#0b0e14;font-weight:900;font-size:10px;margin-left:3px;" title="' + (ev.score || '') + '">' + txt + '</span>';
+          }).join('');
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px;"><b>' + tn + '</b><div>' + badges + '</div></div>';
+        }).join('') +
+      '</div>';
+    }
+
+    const h2h = (data.headToHeadGames && data.headToHeadGames[0] && data.headToHeadGames[0].events) || [];
+    if (h2h.length) {
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;">' +
+        '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:6px;">⚔️ ПОСЛЕДНИЕ ЛИЧНЫЕ ВСТРЕЧИ (H2H):</div>' +
+        h2h.slice(0, 5).map(g => {
+          const dt = g.gameDate ? new Date(g.gameDate).toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit'}) : '';
+          const vs = trTeam(g.opponent && (g.opponent.shortDisplayName || g.opponent.displayName) || '');
+          return '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span style="color:var(--muted);">' + dt + '</span><span>vs ' + vs + '</span><b style="color:var(--green);">' + (g.score || '') + '</b></div>';
+        }).join('') +
+      '</div>';
+    }
+
     body.innerHTML = html;
   } catch (e) {
     body.innerHTML = '<div style="color:var(--red);text-align:center;padding:10px;">❌ ' + e.message + '</div>';
@@ -1510,4 +1556,4 @@ setTimeout(() => syncRealResults(true), 3000);
 
 </script>
 </body>
-  </html>
+</html>
