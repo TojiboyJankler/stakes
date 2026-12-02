@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>STAKES — v10</title>
+<title>STAKES — v12</title>
 <style>
   :root {
     --bg: #0f212e;
@@ -85,7 +85,7 @@
 <body>
 
 <div class="header">
-  <div class="logo">STAKES <span class="badge-virt">v10</span></div>
+  <div class="logo">STAKES <span class="badge-virt">v12</span></div>
 
   <div class="wallet">
     <span id="topBalance">920.00</span> ₽
@@ -122,11 +122,11 @@
       <option value="ita.1">🇮🇹 Серия А (Италия)</option>
       <option value="fra.1">🇫🇷 Лига 1 (Франция)</option>
           </select>
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-      <button class="btn-main" style="flex:1.2;padding:9px 6px;font-size:12px;" onclick="loadRealMatches()">🔄 Загрузить</button>
-      <button id="btnLiveOnly" class="btn-sec" style="flex:0.9;padding:9px 6px;font-size:12px;" onclick="toggleLiveFilter()">🔴 LIVE</button>
-      <button class="btn-sec" style="flex:1;padding:9px 6px;font-size:12px;" onclick="openStandings()">🏆 Таблица</button>
+           <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <button id="btnLiveOnly" class="btn-sec" style="flex:1;padding:9px;font-size:13px;" onclick="toggleLiveFilter()">🔴 LIVE</button>
+      <button class="btn-sec" style="flex:1;padding:9px;font-size:13px;" onclick="openStandings()">🏆 Таблица</button>
     </div>
+    <button class="btn-main" style="width:100%;padding:10px;font-size:14px;margin-bottom:8px;" onclick="loadRealMatches()">🔄 Загрузить</button>
 
 
     <div id="realMatchesBox" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
@@ -156,8 +156,13 @@
       <div class="chips">
         <button class="chip" onclick="setAmt(50)">50</button>
         <button class="chip" onclick="setAmt(100)">100</button>
-        <button class="chip" onclick="setAmt(135)">135</button>
-        <button class="chip" onclick="setAmt('MAX')">MAX</button>
+        <button class="chip" onclick="setAmt(250)">250</button>
+        <button class="chip" 
+onclick="setAmt(500)">500</button>
+        <button class="chip"
+onclick="setAmt(1000)">1000</button>
+        <button class="chip"       
+onclick="setAmt('MAX')">MAX</button>
       </div>
       <input type="number" id="inAmount" placeholder="Сумма ₽" oninput="updatePreview()">
       <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px;">
@@ -836,14 +841,46 @@ function nextQuizQuestion() {
 }
 
 function renderQuests(s) {
-  const highWins = state.bets.filter(b => b.status === 'win' && b.odds >= 1.9).length;
-  const hasExp = state.bets.some(b => b.type === 'express') ? 1 : 0;
-  const quests = [
-    { id: 'q_exp', title: 'Мастер экспрессов', desc: 'Собрать 1 экспресс в конструкторе', cur: hasExp, max: 1, xp: 40, virt: 50 },
-    { id: 'q_sniper', title: 'Снайпер высоких кэфов', desc: 'Выиграть 3 ставки с кэфом от 1.90', cur: Math.min(3, highWins), max: 3, xp: 60, virt: 80 },
-    { id: 'q_quiz', title: 'Эрудит футбола', desc: 'Пройти 10 вопросов в квизе', cur: Math.min(10, state.usedQuiz.length), max: 10, xp: 50, virt: 70 },
-    { id: 'q_bank', title: 'Выход в уверенный плюс', desc: 'Достичь баланса 1100+ ₽', cur: Math.min(1100, Math.floor(s.balance)), max: 1100, xp: 80, virt: 120 }
+  const now = new Date();
+  const day = now.getDay() || 7;
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + 1).getTime();
+  const weekKey = String(mon);
+  if (state.questWeek !== weekKey) {
+    state.questWeek = weekKey;
+    state.claimedQuests = [];
+    state.weekQuizStart = state.usedQuiz.length;
+    localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+  }
+  const weekBets = state.bets.filter(b => (b.id || 0) >= mon);
+  const wins = weekBets.filter(b => b.status === 'win');
+  const highWins = wins.filter(b => b.odds >= 1.9).length;
+  const megaWins = wins.filter(b => b.odds >= 2.5).length;
+  const expWins = wins.filter(b => b.type === 'express').length;
+  const hasBigExp = weekBets.some(b => b.type === 'express' && b.odds >= 3.0) ? 1 : 0;
+  const ozWins = wins.filter(b => /ОЗ|ТБ/i.test(b.pick || '')).length;
+  const totalStaked = Math.floor(weekBets.reduce((acc, b) => acc + (b.amount || 0), 0));
+  const weekQuiz = Math.max(0, state.usedQuiz.length - (state.weekQuizStart || 0));
+  const weekProfit = Math.max(0, Math.floor(weekBets.reduce((acc, b) => acc + (b.status === 'win' ? (b.win - b.amount) : (b.status === 'lose' ? -b.amount : 0)), 0)));
+
+  const POOL = [
+    { id: 'q_exp1', title: 'Мастер экспрессов', desc: 'Собрать 1 экспресс за неделю', cur: Math.min(1, weekBets.filter(b => b.type === 'express').length), max: 1, xp: 40, virt: 50 },
+    { id: 'q_sniper', title: 'Снайпер высоких кэфов', desc: 'Выиграть 3 ставки от 1.90', cur: Math.min(3, highWins), max: 3, xp: 60, virt: 80 },
+    { id: 'q_quiz10', title: 'Эрудит футбола', desc: 'Ответить на 10 вопросов в квизе', cur: Math.min(10, weekQuiz), max: 10, xp: 50, virt: 70 },
+    { id: 'q_prof200', title: 'Недельный профит', desc: 'Выйти в плюс на +200 ₽ за неделю', cur: Math.min(200, weekProfit), max: 200, xp: 80, virt: 120 },
+    { id: 'q_vol5', title: 'Активный каппер', desc: 'Сделать 5 любых ставок за неделю', cur: Math.min(5, weekBets.length), max: 5, xp: 45, virt: 60 },
+    { id: 'q_mega', title: 'Охотник за сенсацией', desc: 'Выиграть ставку с кэфом от 2.50', cur: Math.min(1, megaWins), max: 1, xp: 75, virt: 110 },
+    { id: 'q_expwin', title: 'Паровоз доехал', desc: 'Выиграть 1 экспресс за неделю', cur: Math.min(1, expWins), max: 1, xp: 70, virt: 100 },
+    { id: 'q_bigexp', title: 'Риск-менеджер', desc: 'Собрать экспресс с кэфом от 3.00', cur: hasBigExp, max: 1, xp: 55, virt: 75 },
+    { id: 'q_oz', title: 'Любитель голов', desc: 'Выиграть 2 ставки на ОЗ или ТБ', cur: Math.min(2, ozWins), max: 2, xp: 60, virt: 85 },
+    { id: 'q_turn', title: 'Оборот капитала', desc: 'Поставить суммарно 500 ₽ за неделю', cur: Math.min(500, totalStaked), max: 500, xp: 65, virt: 90 },
+    { id: 'q_wins4', title: 'Победная поступь', desc: 'Выиграть 4 любые ставки за неделю', cur: Math.min(4, wins.length), max: 4, xp: 70, virt: 95 },
+    { id: 'q_quiz20', title: 'Профессор тактики', desc: 'Ответить на 20 вопросов в квизе', cur: Math.min(20, weekQuiz), max: 20, xp: 90, virt: 130 }
   ];
+
+  const weekNum = Math.floor(mon / 604800000);
+  const startIdx = (weekNum * 4) % POOL.length;
+  const quests = [0, 1, 2, 3].map(i => POOL[(startIdx + i) % POOL.length]);
+
   document.getElementById('questsContainer').innerHTML = quests.map(q => {
     const done = q.cur >= q.max;
     const claimed = state.claimedQuests.includes(q.id);
