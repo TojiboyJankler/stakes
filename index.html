@@ -95,6 +95,7 @@
       <span class="badge-virt" style="font-style:normal;">v12</span>
     </div>
 
+
   <div class="wallet">
     <span id="topBalance">920.00</span> ₽
     <button class="btn-pushups" onclick="openModal('pushupsModal')">💪</button>
@@ -1105,6 +1106,7 @@ const TEAM_RU = {
 function trTeam(name) {
   return TEAM_RU[name] || name;
 }
+
 const TEAM_LOGOS = {};
 
 let liveOnlyMode = false;
@@ -1302,6 +1304,7 @@ async function openLineups(eventId, league, title) {
           '<div style="flex:1;text-align:center;">' + mkCrest(a.team, aName) + '<div style="font-size:12px;font-weight:800;line-height:1.2;">' + aName + '</div></div>' +
         '</div>' +
         (venue ? '<div style="text-align:center;font-size:10px;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);">' + venue + '</div>' : '');
+
 
       const details = (comp.details || []).filter(d => d.scoringPlay || d.yellowCard || d.redCard);
       if (details.length) {
@@ -1507,4 +1510,4 @@ setTimeout(() => syncRealResults(true), 3000);
 
 </script>
 </body>
-                                      </html>
+  </html>
