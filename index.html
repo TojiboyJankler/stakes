@@ -85,7 +85,15 @@
 <body>
 
 <div class="header">
-  <div class="logo">STAKES <span class="badge-virt">v12</span></div>
+      <div class="logo" style="display:flex;align-items:center;gap:7px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#stGrad)" stroke="#00e701" stroke-width="1.5"/>
+        <path d="M13 6.5L8.5 13H12L11 17.5L15.5 11H12L13 6.5Z" fill="#0b0e14"/>
+        <defs><linearGradient id="stGrad" x1="4" y1="2" x2="20" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#00e701"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+      </svg>
+      <span style="font-weight:900;font-style:italic;letter-spacing:1.5px;font-size:21px;background:linear-gradient(90deg,#ffffff 30%,#00e701 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">STAKES</span>
+      <span class="badge-virt" style="font-style:normal;">v12</span>
+    </div>
 
   <div class="wallet">
     <span id="topBalance">920.00</span> ₽
