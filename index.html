@@ -1113,7 +1113,8 @@ const TEAM_RU = {
   "Inter": "Интер", "Milan": "Милан", "Juventus": "Ювентус", "Napoli": "Наполи", "Atalanta": "Аталанта",
   "Roma": "Рома", "Lazio": "Лацио", "Fiorentina": "Фиорентина", "Bologna": "Болонья", "Torino": "Торино",
   "PSG": "ПСЖ", "Monaco": "Монако", "Marseille": "Марсель", "Lille": "Лилль", "Lyon": "Лион", "Nice": "Ницца", "Lens": "Ланс",
-  "Sporting CP": "Спортинг", "Benfica": "Бенфика", "PSV": "ПСВ", "Feyenoord": "Фейеноорд", "Celtic": "Селтик", "Club Brugge": "Брюгге"
+    "Sporting CP": "Спортинг", "Benfica": "Бенфика", "PSV": "ПСВ", "Feyenoord": "Фейеноорд", "Celtic": "Селтик", "Club Brugge": "Брюгге", "Brighton": "Брайтон", "Spurs": "Тоттенхэм", "Man Utd": "Ман Юнайтед", "C Palace": "Кристал Пэлас", "Nottm Forest": "Ноттингем Форест", "Hull": "Халл Сити", "Coventry": "Ковентри", "Burnley": "Бёрнли"
+
 };
 
 function trTeam(name) {
@@ -1121,6 +1122,45 @@ function trTeam(name) {
 }
 
 const TEAM_LOGOS = {};
+const ESPN_CDN_IDS = {
+  359:1,362:2,349:3,337:4,363:5,379:6,368:7,373:8,364:9,382:10,360:11,361:12,393:13,367:14,371:15,380:16,357:17,
+  83:18,86:19,1068:20,97:21,89:22,85:23,88:24,96:25,98:26,
+  132:27,124:28,131:29,125:30,130:31,11420:32,
+  103:33,104:34,110:35,111:36,112:37,114:38,108:39,
+  160:40,174:41,176:42,167:43,169:44,
+  2994:45,256:46,2997:47,264:48,257:49
+};
+const CDN_SLUGS = {
+  1:'gb-eng/arsenal',2:'gb-eng/aston-villa',3:'gb-eng/bournemouth',4:'gb-eng/brentford',5:'gb-eng/brighton',6:'gb-eng/chelsea',7:'gb-eng/crystal-palace',8:'gb-eng/everton',9:'gb-eng/fulham',10:'gb-eng/ipswich-town',11:'gb-eng/leicester-city',12:'gb-eng/liverpool',13:'gb-eng/manchester-city',14:'gb-eng/manchester-united',15:'gb-eng/newcastle-united',16:'gb-eng/nottingham-forest',17:'gb-eng/tottenham-hotspur',18:'gb-eng/west-ham-united',19:'gb-eng/wolverhampton-wanderers',
+  20:'es/barcelona',21:'es/real-madrid',22:'es/atletico-madrid',23:'es/athletic-club',24:'es/real-sociedad',25:'es/real-betis',26:'es/villarreal',27:'es/sevilla',28:'es/girona',
+  29:'de/bayern-munich',30:'de/borussia-dortmund',31:'de/bayer-leverkusen',32:'de/eintracht-frankfurt',33:'de/vfb-stuttgart',34:'de/rb-leipzig',
+  35:'it/ac-milan',36:'it/inter-milan',37:'it/juventus',38:'it/napoli',39:'it/as-roma',40:'it/lazio',41:'it/atalanta',
+  42:'fr/paris-saint-germain',43:'fr/monaco',44:'fr/olympique-marseille',45:'fr/lille',46:'fr/olympique-lyonnais',
+  47:'pt/benfica',48:'pt/sporting-cp',49:'nl/psv-eindhoven',50:'nl/feyenoord',51:'gb-sct/celtic'
+};
+function logoErr(img, c1, c2, sz, ch) {
+  const s = document.createElement('span');
+  s.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:linear-gradient(135deg,' + c1 + ' 55%,' + c2 + ' 55%);border:1px solid rgba(255,255,255,0.35);font-size:' + Math.round(sz*0.55) + 'px;font-weight:900;color:#fff;vertical-align:middle;margin:0 3px;';
+  s.textContent = ch;
+  img.replaceWith(s);
+}
+function getClubLogo(t, nm, sz) {
+  const c1 = '#' + ((t && t.color) || '22c55e');
+  const c2 = '#' + ((t && t.alternateColor) || '0b0e14');
+  const ch = (nm && nm[0]) ? nm[0].toUpperCase() : '⚽';
+  const uid = 's' + ((t && t.id) || Math.floor(Math.random()*9999));
+  return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" style="vertical-align:middle;margin:0 4px;flex-shrink:0;">' +
+    '<defs><clipPath id="' + uid + '"><path d="M12 2L4 5v6c0 5.5 3.4 10.3 8 11.8 4.6-1.5 8-6.3 8-11.8V5l-8-3z"/></clipPath></defs>' +
+    '<g clip-path="url(#' + uid + ')">' +
+      '<rect width="24" height="24" fill="' + c1 + '"/>' +
+      '<polygon points="14,0 24,0 24,24 6,24" fill="' + c2 + '"/>' +
+    '</g>' +
+    '<path d="M12 2L4 5v6c0 5.5 3.4 10.3 8 11.8 4.6-1.5 8-6.3 8-11.8V5l-8-3z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>' +
+    '<text x="12" y="15.5" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" stroke="#000" stroke-width="0.6" paint-order="stroke">' + ch + '</text>' +
+  '</svg>';
+}
+
+
 
 let liveOnlyMode = false;
 function toggleLiveFilter() {
@@ -1158,15 +1198,9 @@ async function loadRealMatches() {
       const awayObj = comp.competitors.find(c => c.homeAway === 'away');
       const h = trTeam(homeObj.team.shortDisplayName || homeObj.team.name);
       const a = trTeam(awayObj.team.shortDisplayName || awayObj.team.name);
-                 const mkBadge = (t, nm) => {
-        const c1 = '#' + (t.color || '22c55e'), c2 = '#' + (t.alternateColor || '0b0e14');
-        return '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,' + c1 + ' 55%,' + c2 + ' 55%);border:1px solid rgba(255,255,255,0.35);font-size:9px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;vertical-align:middle;margin:0 3px;">' + (nm[0] || '⚽') + '</span>';
-      };
-      const hLogo = mkBadge(homeObj.team, h);
-      const aLogo = mkBadge(awayObj.team, a);
+                       const hLogo = getClubLogo(homeObj.team, h, 18);
+      const aLogo = getClubLogo(awayObj.team, a, 18);
       TEAM_LOGOS[h] = hLogo; TEAM_LOGOS[a] = aLogo;
-
- 
       const title = h + ' — ' + a;
       const dt = new Date(ev.date).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       
