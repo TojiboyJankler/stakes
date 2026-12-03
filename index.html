@@ -247,6 +247,15 @@ onclick="setAmt('MAX')">MAX</button>
 
 <!-- ВКЛАДКА 4: КВЕСТЫ -->
 <div id="page-quests" class="page">
+      <div class="card" style="border-color:var(--yellow);display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <strong style="font-size:14px;">☀️ Ежедневные квесты</strong>
+      <div style="font-size:11px;color:var(--muted);">Обновляются каждые 24 часа</div>
+    </div>
+    <span class="badge-virt" style="color:var(--yellow);">Сегодня</span>
+  </div>
+  <div id="dailyQuestsContainer"></div>
+
   <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
     <div>
       <strong style="font-size:14px;">⚔️ Еженедельные квесты</strong>
@@ -259,10 +268,37 @@ onclick="setAmt('MAX')">MAX</button>
 
 <!-- ВКЛАДКА 5: ПРОФИЛЬ И КОМНАТА -->
 <div id="page-profile" class="page">
+      <div class="card" style="border-color:var(--green);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:14px;">📅 Календарь входов</strong>
+      <span id="streakBadge" class="badge-virt">Серия: 1 дн.</span>
+    </div>
+    <div id="checkinGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px;"></div>
+    <button id="checkinBtn" class="btn-main" style="padding:8px;font-size:12px;" onclick="claimCheckin()">🎁 Забрать бонус дня</button>
+  </div>
+
   <div class="card" style="text-align:center;padding:10px;">
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">🏠 Комната аналитика и экипировка</div>
     <svg id="roomSvg" width="100%" height="210" viewBox="0 0 320 210" style="background:#0b1620;border-radius:10px;border:1px solid var(--border);"></svg>
   </div>
+    <div class="card" style="text-align:center;padding:10px;border-color:#38bdf8;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:12px;font-weight:800;color:#fff;">🏟️ Сантьяго Бернабеу</span>
+      <span id="stadCapBadge" class="badge-virt" style="color:#38bdf8;">2 000 мест</span>
+    </div>
+    <svg id="stadSvg" width="100%" height="185" viewBox="0 0 320 185" style="background:#070b14;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;"></svg>
+    <div id="stadUpgrades" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px;"></div>
+    <button id="stadTicketBtn" class="btn-main" style="padding:8px;font-size:12px;background:#0284c7;" onclick="claimTickets()">🎟️ Собрать билеты (+30 ₽)</button>
+  </div>
+
+    <div class="card" style="border-color:var(--gold);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:14px;">🏅 Стена достижений</strong>
+      <span id="achCountBadge" class="badge-virt" style="color:var(--gold);">0 / 8</span>
+    </div>
+    <div id="achGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
+  </div>
+
 <div class="card" id="finSummaryBox"></div>
   <div class="card">
     <strong style="font-size:15px;display:block;margin-bottom:10px;">🛒 Магазин экипировки и комнаты</strong>
@@ -277,8 +313,59 @@ onclick="setAmt('MAX')">MAX</button>
         <button class="btn-main" style="width:auto;padding:8px 14px;font-size:12px;" onclick="openPenalty()">Играть</button>
       </div>
     </div>
+  <div class="card" style="border-color:var(--yellow);">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong style="font-size:14px;">👟 Чеканка мяча</strong>
+        <div style="font-size:11px;color:var(--muted);">Реакция на призы или 2 Игрока</div>
+      </div>
+      <button class="btn-main" style="width:auto;padding:8px 14px;font-size:12px;background:var(--yellow);color:#0b0e14;" onclick="openJuggle()">Играть</button>
+    </div>
+  </div>
+  <div class="card" style="border-color:#a855f7;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong style="font-size:14px;">🎡 Колесо фортуны</strong>
+        <div style="font-size:11px;color:var(--muted);">1 бесплатный спин каждые 24 часа</div>
+      </div>
+      <button class="btn-main" style="width:auto;padding:8px 14px;font-size:12px;background:#a855f7;color:#fff;" onclick="openWheel()">Крутить</button>
+    </div>
+  </div>
 
-  <div class="card">
+        <div class="card" style="border-color:#38bdf8;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div>
+        <strong style="font-size:14px;">🃏 Ultimate Team: Паки</strong>
+        <div style="font-size:11px;color:var(--muted);">Собери коллекцию из 24 топ-звёзд</div>
+      </div>
+      <span id="utCountBadge" class="badge-virt" style="color:#38bdf8;">0 / 24</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+      <button class="btn-sec" style="margin:0;padding:8px 4px;font-size:11px;border-color:#b45309;" onclick="openPack('bronze')">🥉 Бронза<br><b>250 ₽</b></button>
+      <button class="btn-sec" style="margin:0;padding:8px 4px;font-size:11px;border-color:#eab308;color:var(--yellow);" onclick="openPack('gold')">🥇 Золото<br><b>600 ₽</b></button>
+      <button class="btn-sec" style="margin:0;padding:8px 4px;font-size:11px;border-color:#38bdf8;color:#38bdf8;" onclick="openPack('legend')">💎 Легенда<br><b>1500 ₽</b></button>
+    </div>
+    <button class="btn-sec" style="margin:0;padding:7px;font-size:12px;" onclick="openAlbum()">📖 Открыть мой альбом игроков</button>
+  </div>
+  <div class="card" style="border-color:var(--green);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div>
+        <strong style="font-size:14px;">🎙️ Карьера Тренера</strong>
+        <div id="careerClubSub" style="font-size:11px;color:var(--muted);">Выбери клуб и приведи его к титулу!</div>
+      </div>
+      <span id="careerPosBadge" class="badge-virt">— место</span>
+    </div>
+    <button class="btn-main" style="padding:8px;font-size:12px;" onclick="openCareer()">📋 Таблица Суперлиги и Клуб</button>
+  </div>
+  <div class="card" style="border-color:var(--gold);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:14px;">🏆 Лига прогнозистов</strong>
+      <span id="botLeagueBadge" class="badge-virt" style="color:var(--gold);">Топ-6</span>
+    </div>
+    <div id="botLeagueList"></div>
+    <button id="leaderBonusBtn" class="btn-main" style="margin-top:8px;padding:7px;font-size:12px;background:var(--gold);color:#0b0e14;display:none;" onclick="claimLeaderBonus()">👑 Бонус 1-го места (+75 ₽)</button>
+  </div>
+
     <strong style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Управление и APK</strong>
     <button class="btn-sec" onclick="exportBackup()">💾 Скачать резервную копию (JSON)</button>
     <button class="btn-sec" style="color:var(--red);border-color:var(--red);" onclick="resetForFriends()">🔄 Сбросить профиль до нуля (1000 ₽ для APK/друзей)</button>
@@ -340,6 +427,63 @@ onclick="setAmt('MAX')">MAX</button>
       <button class="btn-sec" style="flex:1;padding:10px 4px;margin:0;" onclick="penAct(1)">⬆️ Центр</button>
       <button class="btn-sec" style="flex:1;padding:10px 4px;margin:0;" onclick="penAct(2)">➡️ Право</button>
     </div>
+  </div>
+</div>
+<div class="modal" id="juggleModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:16px;">👟 Чеканка мяча</strong>
+      <button class="btn-sec" style="width:auto;padding:4px 10px;margin:0;" onclick="closeJuggle()">×</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button id="jugModeSolo" class="btn-main" style="flex:1;padding:7px;font-size:12px;" onclick="setJugMode('solo')">🤖 Соло (Призы)</button>
+      <button id="jugModePvp" class="btn-sec" style="flex:1;padding:7px;font-size:12px;" onclick="setJugMode('pvp')">👥 2 Игрока</button>
+    </div>
+    <div id="jugScore" style="font-size:14px;font-weight:900;margin-bottom:6px;color:var(--green);">Ударов: 0 • Рекорд: 0</div>
+    <div id="jugArena" onpointerdown="kickBall(event)" style="position:relative;width:100%;height:210px;background:linear-gradient(180deg,#0f172a 0%,#064e3b 88%,#16a34a 88%);border-radius:10px;border:1px solid var(--border);margin-bottom:8px;overflow:hidden;touch-action:manipulation;user-select:none;">
+      <div id="jugBall" style="position:absolute;left:118px;top:90px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 32%,#ffffff,#cbd5e1);box-shadow:0 4px 10px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;font-size:30px;pointer-events:none;">⚽</div>
+    </div>
+    <div id="jugHint" style="font-size:12px;color:var(--muted);">Нажми на мяч, чтобы начать чеканку! (10 ударов = +15 ₽)</div>
+  </div>
+</div>
+<div class="modal" id="wheelModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:16px;">🎡 Колесо фортуны дня</strong>
+      <button class="btn-sec" style="width:auto;padding:4px 10px;margin:0;" onclick="closeModal('wheelModal')">×</button>
+    </div>
+    <div style="position:relative;width:220px;height:220px;margin:10px auto 12px;">
+      <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #fff;z-index:5;filter:drop-shadow(0 2px 3px #000);"></div>
+      <div id="wheelDisc" style="width:220px;height:220px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 20px rgba(168,85,247,0.5);transition:transform 4s cubic-bezier(0.15,0.85,0.2,1);background:conic-gradient(#22c55e 0deg 60deg,#3b82f6 60deg 120deg,#eab308 120deg 180deg,#475569 180deg 240deg,#a855f7 240deg 300deg,#ef4444 300deg 360deg);position:relative;">
+        <span style="position:absolute;top:24px;left:128px;font-size:11px;font-weight:900;color:#fff;transform:rotate(30deg);text-shadow:0 1px 2px #000;">+50 ₽</span>
+        <span style="position:absolute;top:98px;left:162px;font-size:11px;font-weight:900;color:#fff;transform:rotate(90deg);text-shadow:0 1px 2px #000;">+30 XP</span>
+        <span style="position:absolute;top:172px;left:122px;font-size:11px;font-weight:900;color:#fff;transform:rotate(150deg);text-shadow:0 1px 2px #000;">+100 ₽</span>
+        <span style="position:absolute;top:172px;left:54px;font-size:11px;font-weight:900;color:#fff;transform:rotate(210deg);text-shadow:0 1px 2px #000;">Мимо</span>
+        <span style="position:absolute;top:98px;left:14px;font-size:11px;font-weight:900;color:#fff;transform:rotate(270deg);text-shadow:0 1px 2px #000;">+60 XP</span>
+        <span style="position:absolute;top:24px;left:46px;font-size:10px;font-weight:900;color:#fff;transform:rotate(330deg);text-shadow:0 1px 2px #000;">300 ₽!</span>
+        <div style="position:absolute;inset:82px;border-radius:50%;background:#0b0e14;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;">⚡</div>
+      </div>
+    </div>
+    <div id="wheelHint" style="font-size:12px;color:var(--muted);margin-bottom:10px;">Нажми кнопку, чтобы испытать удачу!</div>
+    <button id="spinBtn" class="btn-main" style="background:#a855f7;" onclick="spinWheel()">🎰 Крутить колесо</button>
+  </div>
+</div>
+<div class="modal" id="utModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="utModalTitle" style="font-size:16px;">🃏 Открытие пака</strong>
+      <button class="btn-sec" style="width:auto;padding:4px 10px;margin:0;" onclick="closeModal('utModal')">×</button>
+    </div>
+    <div id="utModalBody"></div>
+  </div>
+</div>
+<div class="modal" id="careerModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="careerModalTitle" style="font-size:16px;">🎙️ Карьера Тренера</strong>
+      <button class="btn-sec" style="width:auto;padding:4px 10px;margin:0;" onclick="closeModal('careerModal')">×</button>
+    </div>
+    <div id="careerModalBody"></div>
   </div>
 </div>
 
@@ -553,14 +697,21 @@ function calcStats() {
 }
 
 function getRank(xp) {
-  const ranks = [
-    { min: 0, max: 50, name: '🌱 Новичок' },
-    { min: 50, max: 100, name: '🎯 Любитель' },
-    { min: 100, max: 200, name: '🔍 Скаут' },
-    { min: 200, max: 350, name: '🧠 Тактик' },
+    const ranks = [
+    { min: 0, max: 50, name: '🌱 Новичок трибун' },
+    { min: 50, max: 120, name: '🎯 Любитель футбола' },
+    { min: 120, max: 220, name: '🔍 Скаут-наблюдатель' },
+    { min: 220, max: 350, name: '🧠 Тактик-аналитик' },
     { min: 350, max: 500, name: '👑 Гроссмейстер АПЛ' },
-    { min: 500, max: 99999, name: '⚡ Легенда аналитики' }
+    { min: 500, max: 750, name: '⚡ Легенда аналитики' },
+    { min: 750, max: 1100, name: '💎 Эксперт Лиги Чемпионов' },
+    { min: 1100, max: 1600, name: '📋 Главный тренер' },
+    { min: 1600, max: 2300, name: '🔥 Профи прогнозов' },
+    { min: 2300, max: 3300, name: '🏆 Чемпион мира' },
+    { min: 3300, max: 5000, name: '⭐ Мастер футбола' },
+    { min: 5000, max: 99999, name: '🌍 Президент ФИФА' }
   ];
+
   return ranks.find(r => xp >= r.min && xp < r.max) || ranks[ranks.length - 1];
 }
 function renderAll() {
@@ -948,6 +1099,65 @@ function renderQuests(s) {
       : (claimed ? '<div style="text-align:center;color:var(--green);font-size:12px;font-weight:700;">✅ Награда получена</div>' : '');
     return '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>' + q.title + '</strong><span style="color:var(--green);font-size:12px;font-weight:800;">+' + q.xp + ' XP • +' + q.virt + ' ₽</span></div><div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + q.desc + ' (' + q.cur + ' / ' + q.max + ')</div><div class="progress-bg" style="margin-bottom:8px;"><div class="progress-fill" style="width:' + pct + '%"></div></div>' + btn + '</div>';
   }).join('');
+    const todayKey = now.toISOString().slice(0, 10);
+  if (state.dailyQuestDate !== todayKey) {
+    state.dailyQuestDate = todayKey;
+    state.claimedDaily = [];
+    state.dayQuizStart = state.usedQuiz.length;
+    state.dayPenWins = 0;
+    state.dayWorkouts = 0;
+    localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+  }
+  const dayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dayBets = state.bets.filter(b => (b.id || 0) >= dayStartMs);
+  const dayWins = dayBets.filter(b => b.status === 'win');
+  const dayQuiz = Math.max(0, state.usedQuiz.length - (state.dayQuizStart || 0));
+  const dayStaked = Math.floor(dayBets.reduce((a, b) => a + (b.amount || 0), 0));
+
+  const DAILY_POOL = [
+    { id: 'dq_bet1', title: '⚡ Разминка дня', desc: 'Сделать 1 любую ставку сегодня', cur: Math.min(1, dayBets.length), max: 1, xp: 20, virt: 30 },
+    { id: 'dq_quiz5', title: '🧠 Быстрый квиз', desc: 'Ответить на 5 вопросов в квизе', cur: Math.min(5, dayQuiz), max: 5, xp: 30, virt: 40 },
+    { id: 'dq_pen1', title: '⚽ Пенальти-тренировка', desc: 'Победить Бота в Пенальти-Баттле', cur: Math.min(1, state.dayPenWins || 0), max: 1, xp: 35, virt: 50 },
+    { id: 'dq_win1', title: '🎯 Точный выстрел', desc: 'Выиграть 1 любую ставку сегодня', cur: Math.min(1, dayWins.length), max: 1, xp: 30, virt: 45 },
+    { id: 'dq_exp1', title: '🚂 Дневной паровоз', desc: 'Собрать 1 экспресс сегодня', cur: Math.min(1, dayBets.filter(b => b.type === 'express').length), max: 1, xp: 25, virt: 35 },
+    { id: 'dq_st200', title: '💵 Дневной оборот', desc: 'Поставить суммарно 200 ₽ сегодня', cur: Math.min(200, dayStaked), max: 200, xp: 30, virt: 40 },
+    { id: 'dq_oz1', title: '🔥 Голевой матч', desc: 'Поставить на ОЗ или ТБ сегодня', cur: Math.min(1, dayBets.filter(b => /ОЗ|ТБ/i.test(b.pick || '')).length), max: 1, xp: 25, virt: 35 },
+    { id: 'dq_hi1', title: '💎 Смелый прогноз', desc: 'Поставить с кэфом от 2.00 сегодня', cur: Math.min(1, dayBets.filter(b => b.odds >= 2.0).length), max: 1, xp: 25, virt: 40 },
+    { id: 'dq_bet3', title: '📈 Активный аналитик', desc: 'Сделать 3 ставки за сегодня', cur: Math.min(3, dayBets.length), max: 3, xp: 35, virt: 50 },
+    { id: 'dq_quiz10', title: '📚 Знаток футбола', desc: 'Ответить на 10 вопросов в квизе', cur: Math.min(10, dayQuiz), max: 10, xp: 45, virt: 65 },
+    { id: 'dq_win2', title: '🏆 Дубль дня', desc: 'Выиграть 2 ставки за сегодня', cur: Math.min(2, dayWins.length), max: 2, xp: 45, virt: 60 },
+    { id: 'dq_pen2', title: '🧤 Король пенальти', desc: 'Выиграть 2 серии в Пенальти-Баттле', cur: Math.min(2, state.dayPenWins || 0), max: 2, xp: 50, virt: 75 }
+  ];
+
+  const dayNum = Math.floor(dayStartMs / 86400000);
+  const dIdx = (dayNum * 3) % DAILY_POOL.length;
+  let dQuests = [0, 1, 2].map(i => DAILY_POOL[(dIdx + i) % DAILY_POOL.length]);
+  if (s && s.free < 100) {
+    dQuests[2] = { id: 'dq_pushup', title: '💪 Спасательные отжимания', desc: 'Баланс < 100 ₽: сделать 1 подход отжиманий', cur: Math.min(1, state.dayWorkouts || 0), max: 1, xp: 40, virt: 60 };
+  }
+
+  const dBox = document.getElementById('dailyQuestsContainer');
+  if (dBox) {
+    dBox.innerHTML = dQuests.map(q => {
+      const done = q.cur >= q.max;
+      const claimed = (state.claimedDaily || []).includes(q.id);
+      const pct = Math.round((q.cur / q.max) * 100);
+      const btn = done && !claimed
+        ? '<button class="btn-main" onclick="claimDaily(\'' + q.id + '\',' + q.xp + ',' + q.virt + ')">🎁 Забрать награду</button>'
+        : (claimed ? '<div style="text-align:center;color:var(--green);font-size:12px;font-weight:700;">✅ Выполнено сегодня</div>' : '');
+      return '<div class="card" style="border-color:rgba(234,179,8,0.35);"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>' + q.title + '</strong><span style="color:var(--yellow);font-size:12px;font-weight:800;">+' + q.xp + ' XP • +' + q.virt + ' ₽</span></div><div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + q.desc + ' (' + q.cur + ' / ' + q.max + ')</div><div class="progress-bg" style="margin-bottom:8px;"><div class="progress-fill" style="width:' + pct + '%;background:var(--yellow);"></div></div>' + btn + '</div>';
+    }).join('');
+  }
+
+}
+function claimDaily(id, xp, virt) {
+  if (!state.claimedDaily) state.claimedDaily = [];
+  if (!state.claimedDaily.includes(id)) {
+    state.claimedDaily.push(id);
+    state.bonusXp += xp;
+    state.bonusVirt += virt;
+    saveState();
+  }
 }
 
 function claimQuest(id, xp, virt) {
@@ -958,8 +1168,81 @@ function claimQuest(id, xp, virt) {
     saveState();
   }
 }
+function claimCheckin() {
+  const tdStr = new Date().toISOString().slice(0, 10);
+  if (state.checkinLast === tdStr) return;
+  const REWARDS = [
+    { d:1, v:20, x:0 }, { d:2, v:40, x:0 }, { d:3, v:60, x:15 },
+    { d:4, v:80, x:0 }, { d:5, v:100, x:25 }, { d:6, v:150, x:0 }, { d:7, v:300, x:50 }
+  ];
+  const idx = (state.checkinStreak || 0) % 7;
+  state.checkinStreak = (state.checkinStreak || 0) + 1;
+  state.checkinLast = tdStr;
+  state.bonusVirt += REWARDS[idx].v;
+  state.bonusXp += REWARDS[idx].x;
+  saveState();
+}
+
 function renderShop(s) {
-  document.getElementById('shopContainer').innerHTML = SHOP_ITEMS.map(item => {
+  const tdStr = new Date().toISOString().slice(0, 10);
+  const yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  if (!state.checkinStreak) state.checkinStreak = 0;
+  if (state.checkinLast && state.checkinLast !== tdStr && state.checkinLast !== yestStr) {
+    state.checkinStreak = 0;
+  }
+  const REWARDS = [
+    { d:1, v:20, x:0 }, { d:2, v:40, x:0 }, { d:3, v:60, x:15 },
+    { d:4, v:80, x:0 }, { d:5, v:100, x:25 }, { d:6, v:150, x:0 }, { d:7, v:300, x:50 }
+  ];
+  const claimedToday = state.checkinLast === tdStr;
+  const curDayIdx = claimedToday ? ((state.checkinStreak - 1) % 7) : (state.checkinStreak % 7);
+  const cGrid = document.getElementById('checkinGrid');
+  if (cGrid) {
+    const sb = document.getElementById('streakBadge');
+    if (sb) sb.textContent = 'Серия: ' + state.checkinStreak + ' дн.';
+    const cBtn = document.getElementById('checkinBtn');
+    if (cBtn) {
+      cBtn.disabled = claimedToday;
+      cBtn.textContent = claimedToday ? '✅ Бонус за сегодня получен' : ('🎁 Забрать +' + REWARDS[curDayIdx].v + ' ₽' + (REWARDS[curDayIdx].x ? ' +' + REWARDS[curDayIdx].x + ' XP' : ''));
+    }
+    cGrid.innerHTML = REWARDS.map((r, i) => {
+      const done = i < curDayIdx || (i === curDayIdx && claimedToday);
+      const active = i === curDayIdx && !claimedToday;
+      return '<div style="text-align:center;padding:5px 2px;border-radius:6px;border:1px solid ' + (active ? 'var(--green)' : (done ? 'rgba(34,197,94,0.4)' : 'var(--border)')) + ';background:' + (active ? 'rgba(34,197,94,0.18)' : (done ? 'rgba(34,197,94,0.08)' : 'var(--bg)')) + ';"><div style="font-size:9px;color:var(--muted);">Д' + r.d + '</div><div style="font-size:10px;font-weight:800;color:' + (done ? 'var(--green)' : '#fff') + ';">' + (done ? '✓' : r.v + '₽') + '</div></div>';
+    }).join('');
+  }
+
+   const wins = state.bets.filter(b => b.status === 'win');
+  const ACHS = [
+    { id:'a_win1', icon:'🎯', title:'Первый занос', desc:'Выиграть 1 ставку', ok: wins.length >= 1 },
+    { id:'a_exp4', icon:'🚂', title:'Машинист', desc:'Выиграть экспресс от 4 событий', ok: wins.some(b => b.type === 'express' && (b.legs || []).length >= 4) },
+    { id:'a_bank', icon:'💰', title:'Капиталист', desc:'Накопить баланс 2 500 ₽', ok: s && s.total >= 2500 },
+    { id:'a_shop', icon:'🛍️', title:'Шопоголик', desc:'Купить 3 предмета в магазине', ok: state.owned.length >= 3 },
+    { id:'a_quiz', icon:'🧠', title:'Эрудит', desc:'Ответить на 30 вопросов квиза', ok: state.usedQuiz.length >= 30 },
+    { id:'a_pen', icon:'🧤', title:'Стена ворот', desc:'Победить Бота в Пенальти 5 раз', ok: (state.penWon || 0) >= 500 },
+    { id:'a_jug', icon:'👟', title:'Жонглёр', desc:'Набить 25+ ударов в Чеканке', ok: (state.jugBest || 0) >= 25 },
+    { id:'a_cup', icon:'🏆', title:'Легенда кубков', desc:'Купить Кубок ЛЧ, ЗМ или ЧМ', ok: ['cup_ucl','cup_bo','cup_wc'].some(c => state.owned.includes(c)) }
+  ];
+  if (!state.unlockedAchs) state.unlockedAchs = [];
+  let newAch = false;
+  ACHS.forEach(a => {
+    if (a.ok && !state.unlockedAchs.includes(a.id)) {
+      state.unlockedAchs.push(a.id);
+      state.bonusXp += 50;
+      newAch = true;
+    }
+  });
+  if (newAch) localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+  const achBox = document.getElementById('achGrid');
+  if (achBox) {
+    const cnt = document.getElementById('achCountBadge');
+    if (cnt) cnt.textContent = state.unlockedAchs.length + ' / ' + ACHS.length;
+    achBox.innerHTML = ACHS.map(a => {
+      const unl = state.unlockedAchs.includes(a.id);
+      return '<div onclick="alert(\'' + a.icon + ' ' + a.title + ': ' + a.desc + ' (+50 XP)\')" style="text-align:center;padding:8px 4px;border-radius:8px;border:1px solid ' + (unl ? 'var(--gold)' : 'var(--border)') + ';background:' + (unl ? 'rgba(234,179,8,0.12)' : 'var(--bg)') + ';opacity:' + (unl ? '1' : '0.4') + ';cursor:pointer;"><div style="font-size:20px;margin-bottom:2px;">' + a.icon + '</div><div style="font-size:9px;font-weight:700;line-height:1.1;">' + a.title + '</div></div>';
+    }).join('');
+  }
+ document.getElementById('shopContainer').innerHTML = SHOP_ITEMS.map(item => {
     const isOwned = state.owned.includes(item.id);
     const isEquipped = item.cat === 'kit' && state.equippedKit === item.id;
     let btnHtml = '';
@@ -1543,10 +1826,16 @@ function setPenMode(m) {
 function penAct(dir) {
   if (pen.lock) return;
   if (pen.mode === 'bot') {
-    if (pen.shot === 1 && pen.g1 === 0 && !pen.paid) {
+        if (pen.shot === 1 && !pen.paid) {
+      const td = new Date().toISOString().slice(0, 10);
+      if (state.penBotDate !== td) { state.penBotDate = td; state.penBotGames = 0; }
+      if ((state.penBotGames || 0) >= 5) { alert('Лимит на сегодня: 5 игр против Бота! Приходи завтра или сыграй в режиме 👥 2 Игрока.'); return; }
       if (calcStats().free < 50) { alert('Недостаточно свободных рублей (нужно 50 ₽)!'); return; }
-            state.bonusVirt -= 50; state.penLost = (state.penLost || 0) + 50; pen.paid = true; saveState();
+      state.bonusVirt -= 50; state.penLost = (state.penLost || 0) + 50;
+      state.penBotGames = (state.penBotGames || 0) + 1;
+      pen.paid = true; saveState();
     }
+
     pen.lock = true;
     const kDir = Math.floor(Math.random() * 3);
     const goal = dir !== kDir;
@@ -1557,9 +1846,8 @@ function penAct(dir) {
       pen.shot++; pen.lock = false;
       if (pen.shot > 5) {
         const win = pen.g1 >= 3;
-             if (win) { state.bonusVirt += 100; state.penWon = (state.penWon || 0) + 100; saveState(); }
-
-        document.getElementById('penScore').textContent = 'Итог: ' + pen.g1 + ' из 5 голов!';
+                   if (win) { state.bonusVirt += 100; state.penWon = (state.penWon || 0) + 100; state.dayPenWins = (state.dayPenWins || 0) + 1; saveState(); }
+ document.getElementById('penScore').textContent = 'Итог: ' + pen.g1 + ' из 5 голов!';
         document.getElementById('penHint').innerHTML = win ? '<b style="color:var(--green);">🏆 ПОБЕДА! +100 ₽ на баланс!</b>' : '<b style="color:var(--red);">❌ Не хватило голов (нужно 3+)</b>';
         pen.shot = 1; pen.g1 = 0; pen.paid = false;
       } else {
@@ -1596,11 +1884,427 @@ function penAct(dir) {
     }
   }
 }
+let jug = { mode:'solo', active:false, hits:0, p1:0, p2:0, turn:1, x:118, y:90, vx:0, vy:0, rot:0, timer:null };
+function openJuggle() { setJugMode('solo'); openModal('juggleModal'); }
+function closeJuggle() { clearInterval(jug.timer); jug.active = false; closeModal('juggleModal'); }
+function setJugMode(m) {
+  clearInterval(jug.timer);
+  jug = { mode:m, active:false, hits:0, p1:0, p2:0, turn:1, x:118, y:90, vx:0, vy:0, rot:0, timer:null };
+  document.getElementById('jugModeSolo').className = m === 'solo' ? 'btn-main' : 'btn-sec';
+  document.getElementById('jugModePvp').className = m === 'pvp' ? 'btn-main' : 'btn-sec';
+  const rec = state.jugBest || 0;
+  document.getElementById('jugScore').textContent = m === 'solo' ? ('Ударов: 0 • Рекорд: ' + rec) : 'Игрок 1: 0 | Игрок 2: 0';
+  document.getElementById('jugHint').textContent = m === 'solo' ? 'Тапай по мячу! Каждые 10 ударов = +15 ₽ (3 игры/день)' : 'Игрок 1: тапай по мячу до падения!';
+  renderJugBall();
+}
+function renderJugBall() {
+  const b = document.getElementById('jugBall');
+  if (b) { b.style.left = jug.x + 'px'; b.style.top = jug.y + 'px'; b.style.transform = 'rotate(' + jug.rot + 'deg)'; }
+}
+function kickBall(e) {
+  const arena = document.getElementById('jugArena');
+  const rect = arena.getBoundingClientRect();
+  const tx = e.clientX - rect.left, ty = e.clientY - rect.top;
+  if (!jug.active) {
+    if (jug.mode === 'solo') {
+      const td = new Date().toISOString().slice(0, 10);
+      if (state.jugDate !== td) { state.jugDate = td; state.jugGames = 0; }
+      if ((state.jugGames || 0) >= 3) { alert('Лимит на сегодня: 3 попытки в Соло! Приходи завтра или сыграй в режиме 👥 2 Игрока.'); return; }
+      state.jugGames = (state.jugGames || 0) + 1; saveState();
+    }
+    jug.active = true; jug.hits = 0;
+    jug.x = Math.max(10, Math.min(rect.width - 54, tx - 22));
+    jug.y = 95;
+    clearInterval(jug.timer);
+    jug.timer = setInterval(() => {
+      jug.vy += 0.52;
+      jug.x += jug.vx;
+      jug.y += jug.vy;
+      jug.rot += jug.vx * 3;
+      const maxW = arena.clientWidth - 44;
+      if (jug.x <= 0) { jug.x = 0; jug.vx = Math.abs(jug.vx) * 0.85; }
+      if (jug.x >= maxW) { jug.x = maxW; jug.vx = -Math.abs(jug.vx) * 0.85; }
+      if (jug.y < 0) { jug.y = 0; jug.vy = Math.abs(jug.vy) * 0.5; }
+      renderJugBall();
+      if (jug.y >= 145) finishJuggle();
+    }, 20);
+  }
+  const cx = jug.x + 22, cy = jug.y + 22;
+  const dist = Math.hypot(tx - cx, ty - cy);
+  if (dist <= 54) {
+    jug.hits++;
+    jug.vy = -9.5 - Math.min(3.5, jug.hits * 0.08);
+    jug.vx = (cx - tx) * 0.24 + (Math.random() - 0.5) * 2.5;
+    if (jug.mode === 'solo') {
+      if (jug.hits > (state.jugBest || 0)) state.jugBest = jug.hits;
+      document.getElementById('jugScore').textContent = 'Ударов: ' + jug.hits + ' • Рекорд: ' + (state.jugBest || 0);
+    } else {
+      if (jug.turn === 1) jug.p1 = jug.hits; else jug.p2 = jug.hits;
+      document.getElementById('jugScore').textContent = 'Игрок 1: ' + jug.p1 + ' | Игрок 2: ' + jug.p2;
+    }
+  }
+}
+function finishJuggle() {
+  clearInterval(jug.timer); jug.active = false;
+  if (jug.mode === 'solo') {
+    const prize = Math.floor(jug.hits / 10) * 15;
+    const xp = Math.floor(jug.hits / 10) * 5;
+    if (prize > 0) { state.bonusVirt += prize; state.bonusXp += xp; }
+    saveState();
+    document.getElementById('jugHint').innerHTML = prize > 0
+      ? '<b style="color:var(--green);">🎉 Мяч упал! Набито ' + jug.hits + ' раз: +' + prize + ' ₽ и +' + xp + ' XP!</b>'
+      : '<b style="color:var(--red);">❌ Мяч упал на ' + jug.hits + ' ударе (нужно 10+ для приза)</b>';
+  } else {
+    if (jug.turn === 1) {
+      jug.turn = 2; jug.hits = 0; jug.x = 118; jug.y = 90; renderJugBall();
+      document.getElementById('jugHint').innerHTML = '<b style="color:var(--gold);">🔄 Передай телефон! Игрок 2: тапай по мячу!</b>';
+    } else {
+      const res = jug.p1 > jug.p2 ? '🏆 Победил Игрок 1!' : (jug.p2 > jug.p1 ? '🏆 Победил Игрок 2!' : '🤝 Ничья!');
+      document.getElementById('jugHint').innerHTML = '<b style="color:var(--green);">' + res + ' (' + jug.p1 + ' : ' + jug.p2 + ')</b>';
+      jug.turn = 1; jug.p1 = 0; jug.p2 = 0; jug.hits = 0; jug.x = 118; jug.y = 90; renderJugBall();
+    }
+  }
+}
+let wheelSpinning = false, wheelDeg = 0;
+function openWheel() {
+  const td = new Date().toISOString().slice(0, 10);
+  const spun = state.wheelDate === td;
+  document.getElementById('wheelHint').innerHTML = spun
+    ? '<b style="color:var(--yellow);">⏳ Сегодня ты уже крутил колесо! Возвращайся завтра.</b>'
+    : '1 бесплатный спин на сегодня готов!';
+  document.getElementById('spinBtn').disabled = spun;
+  openModal('wheelModal');
+}
+function spinWheel() {
+  const td = new Date().toISOString().slice(0, 10);
+  if (wheelSpinning || state.wheelDate === td) return;
+  wheelSpinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  const prizes = [
+    { name: '+50 ₽ на баланс!', virt: 50, xp: 0 },
+    { name: '+30 XP к рангу!', virt: 0, xp: 30 },
+    { name: '+100 ₽ на баланс!', virt: 100, xp: 0 },
+    { name: 'Мимо! Повезёт завтра 😅', virt: 0, xp: 0 },
+    { name: '+60 XP Двойной опыт!', virt: 0, xp: 60 },
+    { name: '🔥 ДЖЕКПОТ +300 ₽!', virt: 300, xp: 0 }
+  ];
+  const idx = Math.floor(Math.random() * 6);
+  const sectorCenter = idx * 60 + 30;
+  const targetAngle = (360 - sectorCenter) % 360;
+  const extra = (targetAngle - (wheelDeg % 360) + 360) % 360;
+  wheelDeg += 1800 + extra;
+  document.getElementById('wheelDisc').style.transform = 'rotate(' + wheelDeg + 'deg)';
+  document.getElementById('wheelHint').textContent = '🎲 Барабан крутится...';
+  setTimeout(() => {
+    wheelSpinning = false;
+    state.wheelDate = td;
+    const p = prizes[idx];
+    if (p.virt) state.bonusVirt += p.virt;
+    if (p.xp) state.bonusXp += p.xp;
+    saveState();
+    document.getElementById('wheelHint').innerHTML = '<b style="color:var(--green);font-size:14px;">🎉 Выпало: ' + p.name + '</b>';
+  }, 4100);
+}
+const UT_CARDS = [
+  { id:'c1', r:82, pos:'ЦЗ', name:'Кубарси', club:'Барселона', tier:'bronze' },
+  { id:'c2', r:83, pos:'ПЗ', name:'Гюлер', club:'Реал Мадрид', tier:'bronze' },
+  { id:'c3', r:83, pos:'ЛЗ', name:'Калафьори', club:'Арсенал', tier:'bronze' },
+  { id:'c4', r:84, pos:'ЦП', name:'Майну', club:'Ман Юнайтед', tier:'bronze' },
+  { id:'c5', r:84, pos:'НП', name:'Оярсабаль', club:'Реал Сосьедад', tier:'bronze' },
+  { id:'c6', r:85, pos:'ВРТ', name:'Райя', club:'Арсенал', tier:'bronze' },
+  { id:'c7', r:85, pos:'ПВ', name:'Савиньо', club:'Ман Сити', tier:'bronze' },
+  { id:'c8', r:86, pos:'ЦП', name:'Камавинга', club:'Реал Мадрид', tier:'bronze' },
+  { id:'c9', r:87, pos:'ПВ', name:'Сака', club:'Арсенал', tier:'gold' },
+  { id:'c10', r:87, pos:'ЦАП', name:'Мусиала', club:'Бавария', tier:'gold' },
+  { id:'c11', r:88, pos:'ЦАП', name:'Вирц', club:'Байер', tier:'gold' },
+  { id:'c12', r:88, pos:'ЦП', name:'Педри', club:'Барселона', tier:'gold' },
+  { id:'c13', r:88, pos:'ЦП', name:'Вальверде', club:'Реал Мадрид', tier:'gold' },
+  { id:'c14', r:89, pos:'ПВ', name:'Ямаль', club:'Барселона', tier:'gold' },
+  { id:'c15', r:89, pos:'ВРТ', name:'Куртуа', club:'Реал Мадрид', tier:'gold' },
+  { id:'c16', r:90, pos:'ЦЗ', name:'Ван Дейк', club:'Ливерпуль', tier:'gold' },
+  { id:'c17', r:91, pos:'ЦОП', name:'Родри', club:'Ман Сити', tier:'legend' },
+  { id:'c18', r:91, pos:'ЦАП', name:'Беллингем', club:'Реал Мадрид', tier:'legend' },
+  { id:'c19', r:92, pos:'ФРВ', name:'Холанд', club:'Ман Сити', tier:'legend' },
+  { id:'c20', r:92, pos:'ЛВ', name:'Винисиус', club:'Реал Мадрид', tier:'legend' },
+  { id:'c21', r:93, pos:'ФРВ', name:'Мбаппе', club:'Реал Мадрид', tier:'legend' },
+  { id:'c22', r:94, pos:'ЦАП', name:'Зидан', club:'Икона 🇫🇷', tier:'legend' },
+  { id:'c23', r:95, pos:'ЛВ', name:'Роналду', club:'Икона 🇵🇹', tier:'legend' },
+  { id:'c24', r:96, pos:'ПВ', name:'Месси', club:'Икона 🇦🇷', tier:'legend' }
+];
+function renderCardHtml(c, isNew) {
+  const bg = c.tier === 'legend'
+    ? 'linear-gradient(135deg,#0284c7,#1e1b4b,#38bdf8)'
+    : (c.tier === 'gold' ? 'linear-gradient(135deg,#ca8a04,#422006,#facc15)' : 'linear-gradient(135deg,#92400e,#1c1917,#d97706)');
+  return '<div style="width:165px;margin:8px auto;padding:14px 10px;border-radius:14px;background:' + bg + ';border:2px solid #fff;box-shadow:0 0 24px rgba(56,189,248,0.5);color:#fff;text-align:center;">' +
+    (isNew ? '<div style="font-size:10px;font-weight:900;background:#22c55e;color:#0b0e14;border-radius:4px;padding:2px 6px;display:inline-block;margin-bottom:6px;">✨ НОВАЯ КАРТОЧКА!</div>' : '<div style="font-size:10px;font-weight:800;opacity:0.85;margin-bottom:6px;">♻️ ДУБЛИКАТ (+50% кэшбэк)</div>') +
+    '<div style="display:flex;justify-content:space-between;align-items:center;padding:0 10px;"><b style="font-size:24px;">' + c.r + '</b><span style="font-size:12px;font-weight:800;background:rgba(0,0,0,0.4);padding:2px 6px;border-radius:4px;">' + c.pos + '</span></div>' +
+    '<div style="font-size:44px;margin:8px 0;">⚽</div>' +
+    '<div style="font-size:16px;font-weight:900;letter-spacing:0.5px;">' + c.name + '</div>' +
+    '<div style="font-size:11px;opacity:0.9;margin-top:2px;">' + c.club + '</div>' +
+  '</div>';
+}
+function openPack(type) {
+  const cost = type === 'bronze' ? 250 : (type === 'gold' ? 600 : 1500);
+  if (calcStats().free < cost) { alert('Недостаточно свободных рублей (нужно ' + cost + ' ₽)!'); return; }
+  state.bonusVirt -= cost;
+  if (!state.utCards) state.utCards = [];
+  const r = Math.random();
+  let tier = 'bronze';
+  if (type === 'bronze') tier = r < 0.75 ? 'bronze' : (r < 0.96 ? 'gold' : 'legend');
+  else if (type === 'gold') tier = r < 0.25 ? 'bronze' : (r < 0.82 ? 'gold' : 'legend');
+  else tier = r < 0.30 ? 'gold' : 'legend';
+  const pool = UT_CARDS.filter(x => x.tier === tier);
+  const card = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !state.utCards.includes(card.id);
+  if (isNew) { state.utCards.push(card.id); state.bonusXp += 20; }
+  else { state.bonusVirt += Math.round(cost * 0.5); }
+  saveState();
+  const ub = document.getElementById('utCountBadge');
+  if (ub) ub.textContent = state.utCards.length + ' / ' + UT_CARDS.length;
+  document.getElementById('utModalTitle').textContent = '🃏 Выпал игрок!';
+  document.getElementById('utModalBody').innerHTML = renderCardHtml(card, isNew) +
+    '<div style="font-size:12px;color:var(--muted);margin-top:8px;">' + (isNew ? 'Добавлено в альбом (+20 XP)!' : ('Уже есть в альбоме: возврат +' + Math.round(cost * 0.5) + ' ₽')) + '</div>' +
+    '<button class="btn-main" style="margin-top:10px;" onclick="openAlbum()">📖 Смотреть весь альбом (' + state.utCards.length + '/' + UT_CARDS.length + ')</button>';
+  openModal('utModal');
+}
+function openAlbum() {
+  if (!state.utCards) state.utCards = [];
+  const ub = document.getElementById('utCountBadge');
+  if (ub) ub.textContent = state.utCards.length + ' / ' + UT_CARDS.length;
+  document.getElementById('utModalTitle').textContent = '📖 Альбом карточек (' + state.utCards.length + ' / ' + UT_CARDS.length + ')';
+  document.getElementById('utModalBody').innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:340px;overflow-y:auto;">' +
+    UT_CARDS.map(c => {
+      const has = state.utCards.includes(c.id);
+      const col = c.tier === 'legend' ? '#38bdf8' : (c.tier === 'gold' ? 'var(--yellow)' : '#d97706');
+      return '<div style="padding:8px 4px;border-radius:8px;border:1px solid ' + (has ? col : 'var(--border)') + ';background:' + (has ? 'rgba(255,255,255,0.06)' : 'var(--bg)') + ';opacity:' + (has ? '1' : '0.35') + ';"><div style="font-size:13px;font-weight:900;color:' + col + ';">' + c.r + ' <span style="font-size:9px;">' + c.pos + '</span></div><div style="font-size:11px;font-weight:800;margin:2px 0;">' + (has ? c.name : '???') + '</div><div style="font-size:9px;color:var(--muted);">' + (has ? c.club : 'Закрыто') + '</div></div>';
+    }).join('') + '</div>';
+  openModal('utModal');
+}
+const CAREER_CLUBS = [
+  'Реал Мадрид','Барселона','Арсенал','Ман Сити','Ливерпуль','Бавария',
+  'ПСЖ','Интер','Челси','Атлетико','Байер','Милан'
+];
+function getCareerTable() {
+  if (!state.careerClub) return null;
+  if (!state.careerSeason) state.careerSeason = 1;
+  if (state.careerBaseWins === undefined) state.careerBaseWins = state.bets.filter(b => b.status === 'win').length;
+  const totalWins = state.bets.filter(b => b.status === 'win').length;
+  const myWins = Math.max(0, totalWins - state.careerBaseWins);
+  const myPts = myWins * 3;
+  const rows = CAREER_CLUBS.map((name, idx) => {
+    if (name === state.careerClub) return { name, pts: myPts, isMe: true };
+    const botPts = Math.min(27, Math.floor((myWins + 1) * (1.6 + ((idx * 7 + state.careerSeason) % 5) * 0.25)));
+    return { name, pts: botPts, isMe: false };
+  });
+  rows.sort((a, b) => b.pts - a.pts);
+  const myRank = rows.findIndex(r => r.isMe) + 1;
+  return { rows, myRank, myPts, myWins };
+}
+function updateCareerBadge() {
+  const t = getCareerTable();
+  const sub = document.getElementById('careerClubSub');
+  const bdg = document.getElementById('careerPosBadge');
+  if (!t) {
+    if (sub) sub.textContent = 'Выбери клуб и приведи его к титулу!';
+    if (bdg) bdg.textContent = 'Без клуба';
+    return;
+  }
+  if (sub) sub.textContent = 'Клуб: ' + state.careerClub + ' • Сезон ' + state.careerSeason + ' (' + t.myPts + '/30 оч.)';
+  if (bdg) bdg.textContent = t.myRank + ' место';
+}
+function selectCareerClub(name) {
+  state.careerClub = name;
+  state.careerSeason = state.careerSeason || 1;
+  state.careerBaseWins = state.bets.filter(b => b.status === 'win').length;
+  saveState();
+  updateCareerBadge();
+  openCareer();
+}
+function claimCareerTitle() {
+  state.careerSeason = (state.careerSeason || 1) + 1;
+  state.careerBaseWins = state.bets.filter(b => b.status === 'win').length;
+  state.careerTitles = (state.careerTitles || 0) + 1;
+  state.bonusVirt += 500;
+  state.bonusXp += 100;
+  saveState();
+  updateCareerBadge();
+  openCareer();
+}
+function openCareer() {
+  updateCareerBadge();
+  const body = document.getElementById('careerModalBody');
+  if (!state.careerClub) {
+    document.getElementById('careerModalTitle').textContent = '✍️ Подпиши контракт с клубом';
+    body.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Каждая выигранная ставка даёт клубу <b>+3 очка</b>. Набери <b>30 очков</b> и выиграй трофей (+500 ₽ и +100 XP)!</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">' +
+      CAREER_CLUBS.map(c => '<button class="btn-sec" style="margin:0;padding:9px 6px;font-size:12px;" onclick="selectCareerClub(\'' + c + '\')">🛡️ ' + c + '</button>').join('') +
+      '</div>';
+    openModal('careerModal');
+    return;
+  }
+  const t = getCareerTable();
+  document.getElementById('careerModalTitle').textContent = '🎙️ ' + state.careerClub + ' (Сезон ' + state.careerSeason + ')';
+  const champBtn = t.myPts >= 30
+    ? '<button class="btn-main" style="margin-bottom:10px;background:var(--gold);color:#0b0e14;" onclick="claimCareerTitle()">🏆 Забрать Кубок Чемпиона (+500 ₽ +100 XP)</button>'
+    : '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Титулов выиграно: <b>' + (state.careerTitles || 0) + '</b> • До чемпионства: <b>' + Math.max(0, 30 - t.myPts) + ' оч.</b></div>';
+  body.innerHTML = champBtn +
+    '<div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:6px;">' +
+    t.rows.map((r, i) => '<div style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;font-size:12px;background:' + (r.isMe ? 'rgba(34,197,94,0.18)' : 'transparent') + ';font-weight:' + (r.isMe ? '900' : '500') + ';color:' + (r.isMe ? 'var(--green)' : '#fff') + ';"><span>' + (i + 1) + '. ' + r.name + (r.isMe ? ' ⭐' : '') + '</span><b>' + r.pts + ' оч.</b></div>').join('') +
+    '</div>' +
+    '<button class="btn-sec" style="margin-top:8px;font-size:11px;" onclick="if(confirm(\'Сменить клуб? Очки текущего сезона обнулятся.\')){state.careerClub=null;saveState();updateCareerBadge();openCareer();}">🔄 Сменить клуб</button>';
+  openModal('careerModal');
+}
+updateCareerBadge();
+const STAD_PARTS = [
+  { id:'turf', icon:'🌱', name:'Газон', cost:500, cap:5000, inc:25 },
+  { id:'stands', icon:'🏟️', name:'4 яруса', cost:1200, cap:25000, inc:45 },
+  { id:'lights', icon:'💡', name:'Свет ЛЧ', cost:2000, cap:15000, inc:40 },
+  { id:'led360', icon:'📺', name:'LED 360°', cost:3500, cap:20000, inc:50 },
+  { id:'roof', icon:'👑', name:'Купол', cost:6000, cap:18000, inc:60 }
+];
+function getStadStats() {
+  const owned = state.stadOwned || [];
+  let cap = 2000, inc = 30;
+  STAD_PARTS.forEach(p => { if (owned.includes(p.id)) { cap += p.cap; inc += p.inc; } });
+  return { owned, cap, inc };
+}
+function buyStadPart(id, cost) {
+  if (!state.stadOwned) state.stadOwned = [];
+  if (state.stadOwned.includes(id)) return;
+  if (calcStats().free < cost) { alert('Недостаточно свободных рублей (нужно ' + cost + ' ₽)!'); return; }
+  state.bonusVirt -= cost;
+  state.stadOwned.push(id);
+  state.bonusXp += 35;
+  saveState();
+  renderStadium();
+}
+function claimTickets() {
+  const td = new Date().toISOString().slice(0, 10);
+  if (state.stadTicketDate === td) return;
+  const st = getStadStats();
+  state.stadTicketDate = td;
+  state.bonusVirt += st.inc;
+  saveState();
+  renderStadium();
+}
+function renderStadium() {
+  const svg = document.getElementById('stadSvg');
+  if (!svg) return;
+  const st = getStadStats();
+  const hasTurf = st.owned.includes('turf');
+  const hasStands = st.owned.includes('stands');
+  const hasLights = st.owned.includes('lights');
+  const hasLed = st.owned.includes('led360');
+  const hasRoof = st.owned.includes('roof');
+
+  const capB = document.getElementById('stadCapBadge');
+  if (capB) capB.textContent = st.cap.toLocaleString('ru-RU') + ' мест';
+
+  const td = new Date().toISOString().slice(0, 10);
+  const tBtn = document.getElementById('stadTicketBtn');
+  if (tBtn) {
+    const got = state.stadTicketDate === td;
+    tBtn.disabled = got;
+    tBtn.textContent = got ? '✅ Выручка за сегодня собрана' : ('🎟️ Собрать билеты (+' + st.inc + ' ₽)');
+  }
+
+  const upg = document.getElementById('stadUpgrades');
+  if (upg) {
+    upg.innerHTML = STAD_PARTS.map(p => {
+      const has = st.owned.includes(p.id);
+      return '<button onclick="buyStadPart(\'' + p.id + '\',' + p.cost + ')" style="padding:5px 2px;border-radius:6px;border:1px solid ' + (has ? 'var(--green)' : '#38bdf8') + ';background:' + (has ? 'rgba(34,197,94,0.18)' : 'var(--bg)') + ';color:#fff;font-size:9px;font-weight:800;cursor:pointer;">' +
+        '<div style="font-size:13px;">' + p.icon + '</div>' + p.name + '<br><span style="color:' + (has ? 'var(--green)' : 'var(--yellow)') + ';">' + (has ? '✓' : p.cost + '₽') + '</span></button>';
+    }).join('');
+  }
+
+  const sky = '<rect width="320" height="185" fill="#070b14"/><circle cx="280" cy="24" r="10" fill="#fef08a" opacity="0.25"/>';
+  const stands = hasStands
+    ? '<path d="M22 115 Q160 55 298 115 L284 148 Q160 112 36 148 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>' +
+      '<path d="M32 118 Q160 68 288 118" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-dasharray="4 3"/>' +
+      '<path d="M38 130 Q160 85 282 130" fill="none" stroke="#eab308" stroke-width="2.5" stroke-dasharray="3 3"/>' +
+      '<rect x="115" y="76" width="90" height="11" rx="2" fill="#f8fafc"/><text x="160" y="84" text-anchor="middle" font-size="7" font-weight="900" fill="#0f172a">REAL MADRID • BERNABEU</text>'
+    : '<rect x="55" y="122" width="210" height="14" rx="3" fill="#1e293b" stroke="#334155"/>';
+  const led = hasLed
+    ? '<path d="M28 96 Q160 44 292 96" fill="none" stroke="#38bdf8" stroke-width="4"/><path d="M28 96 Q160 44 292 96" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="8 4"/>'
+    : '';
+  const roof = hasRoof
+    ? '<path d="M12 106 C35 28, 285 28, 308 106 L292 96 Q160 40 28 96 Z" fill="url(#bernRoof)" stroke="#e2e8f0" stroke-width="1.5"/>' +
+      '<defs><linearGradient id="bernRoof" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#64748b"/><stop offset="50%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#64748b"/></linearGradient></defs>'
+    : '';
+  const lights = hasLights
+    ? '<line x1="26" y1="120" x2="26" y2="52" stroke="#cbd5e1" stroke-width="2.5"/><rect x="18" y="46" width="16" height="8" rx="2" fill="#fff"/><polygon points="26,54 70,155 130,155" fill="rgba(255,255,255,0.08)"/>' +
+      '<line x1="294" y1="120" x2="294" y2="52" stroke="#cbd5e1" stroke-width="2.5"/><rect x="286" y="46" width="16" height="8" rx="2" fill="#fff"/><polygon points="294,54 250,155 190,155" fill="rgba(255,255,255,0.08)"/>'
+    : '';
+  const pitch = hasTurf
+    ? '<polygon points="44,142 276,142 302,178 18,178" fill="#15803d" stroke="#86efac" stroke-width="1.5"/>' +
+      '<polygon points="90,142 135,142 125,178 65,178" fill="#16a34a" opacity="0.6"/>' +
+      '<polygon points="185,142 230,142 255,178 195,178" fill="#16a34a" opacity="0.6"/>' +
+      '<line x1="160" y1="142" x2="160" y2="178" stroke="#fff" stroke-width="1.2"/><ellipse cx="160" cy="160" rx="22" ry="7" fill="none" stroke="#fff" stroke-width="1.2"/>' +
+      '<rect x="34" y="152" width="18" height="16" fill="none" stroke="#fff" stroke-width="1"/><rect x="268" y="152" width="18" height="16" fill="none" stroke="#fff" stroke-width="1"/>'
+    : '<polygon points="48,144 272,144 296,178 24,178" fill="#3f6212" stroke="#65a30d" stroke-width="1"/><line x1="160" y1="144" x2="160" y2="178" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>';
+
+  svg.innerHTML = sky + stands + roof + led + pitch + lights;
+}
+renderStadium();
+function renderBotLeague() {
+  const box = document.getElementById('botLeagueList');
+  if (!box) return;
+  const st = calcStats();
+  const daySeed = Math.floor(Date.now() / 86400000);
+  const bots = [
+    { name: '👑 Дон Карло', style: 'Топ-клубы • ЛЧ', base: 2350, step: 35, wave: 110 },
+    { name: '🧠 Тактик Пеп', style: 'Осторожный (1.50)', base: 1980, step: 28, wave: 80 },
+    { name: '🔥 Безумный Клопп', style: 'ОЗ и Тоталы', base: 1750, step: 22, wave: 160 },
+    { name: '💎 Охотник за кэфами', style: 'Экспрессы 3.5+', base: 1520, step: 18, wave: 240 },
+    { name: '⚡ Скаут Ямаль', style: 'Вундеркинд', base: 1290, step: 25, wave: 95 }
+  ].map((b, i) => {
+    const delta = Math.round(Math.sin(daySeed * (i + 2)) * b.wave);
+    const drift = ((daySeed % 14) - 5) * b.step;
+    return { name: b.name, style: b.style, bank: Math.max(850, b.base + drift + delta), isMe: false };
+  });
+
+  const table = [
+           { name: '⭐ ТЫ (Главный аналитик)', style: (document.getElementById('rankName')?.textContent || 'Легенда аналитики'), bank: Math.round((st.free || 0) + (st.inPlay || 0)), isMe: true },
+   ...bots
+  ].sort((a, b) => b.bank - a.bank);
+
+  const myPos = table.findIndex(x => x.isMe) + 1;
+  const bdg = document.getElementById('botLeagueBadge');
+  if (bdg) bdg.textContent = myPos + ' место из 6';
+
+  const td = new Date().toISOString().slice(0, 10);
+  const lBtn = document.getElementById('leaderBonusBtn');
+  if (lBtn) {
+    lBtn.style.display = myPos === 1 ? 'block' : 'none';
+    const got = state.leaderBonusDate === td;
+    lBtn.disabled = got;
+    lBtn.textContent = got ? '✅ Бонус лидера сегодня получен' : '👑 Забрать бонус 1-го места (+75 ₽)';
+  }
+
+  box.innerHTML = table.map((p, idx) => {
+    const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1) + '.'));
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-bottom:4px;border-radius:8px;border:1px solid ' + (p.isMe ? 'var(--green)' : 'var(--border)') + ';background:' + (p.isMe ? 'rgba(34,197,94,0.16)' : 'var(--bg)') + ';">' +
+      '<div><div style="font-size:12px;font-weight:' + (p.isMe ? '900' : '700') + ';color:' + (p.isMe ? 'var(--green)' : '#fff') + ';">' + medal + ' ' + p.name + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);">' + p.style + '</div></div>' +
+      '<strong style="font-size:13px;color:' + (p.isMe ? 'var(--green)' : 'var(--yellow)') + ';">' + p.bank + ' ₽</strong></div>';
+  }).join('');
+}
+function claimLeaderBonus() {
+  const td = new Date().toISOString().slice(0, 10);
+  if (state.leaderBonusDate === td) return;
+  state.leaderBonusDate = td;
+  state.bonusVirt += 75;
+  state.bonusXp += 25;
+  saveState();
+  renderBotLeague();
+}
+
 
 renderAll();
+
 setInterval(() => syncRealResults(true), 300000);
 setTimeout(() => syncRealResults(true), 3000);
-
+renderBotLeague();
 </script>
 </body>
-</html>
+  </html>
