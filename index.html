@@ -313,6 +313,7 @@ onclick="setAmt('MAX')">MAX</button>
     </div>
     <button class="btn-sec" style="margin:0;padding:7px;font-size:12px;" onclick="openAlbum()">📖 Открыть мой альбом игроков</button>
         <button class="btn-main" style="margin-top:6px;padding:7px;font-size:12px;background:#0284c7;" onclick="openSquad433()">⚽ Мой состав 4-3-3 (OVR & Бонус билетов)</button>
+    <button class="btn-main" style="margin-top:6px;padding:8px;font-size:12px;background:linear-gradient(90deg,#eab308,#f97316);color:#0b0e14;font-weight:900;" onclick="startMadfutDraft()">🏆 FUT ДРАФТ 27 (Собери состав и выиграй Кубок)</button>
 
   </div>
   <div class="card" style="border-color:var(--green);">
@@ -324,6 +325,8 @@ onclick="setAmt('MAX')">MAX</button>
       <span id="careerPosBadge" class="badge-virt">— место</span>
     </div>
     <button class="btn-main" style="padding:8px;font-size:12px;" onclick="openCareer()">📋 Таблица Суперлиги и Клуб</button>
+        <button class="btn-sec" style="margin-top:8px;padding:7px;font-size:11px;border-color:#a855f7;color:#a855f7;" onclick="openPressConf()">🎙️ Пресс-конференция тренера (+бонус билетов)</button>
+
   </div>
   <div class="card" style="border-color:var(--gold);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -2127,8 +2130,8 @@ const UT_CARDS = [
   { id:'c20', r:92, pos:'ЛВ', name:'Винисиус', club:'Реал Мадрид', tier:'legend' },
   { id:'c21', r:93, pos:'ФРВ', name:'Мбаппе', club:'Реал Мадрид', tier:'legend' },
   { id:'c22', r:94, pos:'ЦАП', name:'Зидан', club:'Икона 🇫🇷', tier:'legend' },
-  { id:'c23', r:95, pos:'ЛВ', name:'Роналду', club:'Икона 🇵🇹', tier:'legend' },
-  { id:'c24', r:96, pos:'ПВ', name:'Месси', club:'Икона 🇦🇷', tier:'legend' }
+  { id:'c23', r:97, pos:'ЛВ', name:'Роналду', club:'Икона 🇵🇹', tier:'legend' },
+  { id:'c24', r:95, pos:'ПВ', name:'Месси', club:'Икона 🇦🇷', tier:'legend' }
 ];
 function renderCardHtml(c, isNew) {
   const bg = c.tier === 'legend'
@@ -2721,11 +2724,44 @@ openAlbum = function() {
 function getSquad433() {
   const owned = (state.utCards || []).map(id => UT_CARDS.find(c => c.id === id)).filter(Boolean);
   owned.sort((a, b) => b.r - a.r);
-  const top11 = owned.slice(0, 11);
-  const ovr = top11.length ? Math.round(top11.reduce((s, c) => s + c.r, 0) / top11.length) : 0;
+
+  const gkRe = /куртуа|доннарумма|алиссон|эдерсон|тер штеген|нойер|облак|мамардашвили|мартинес|буффон|яшин|касильяс|gk|вр/i;
+  const dfRe = /ван дейк|рюдигер|салиба|диаш|хакими|карвахаль|тео|эрнандес|кубарси|араухо|милитао|альфонсо|дэвис|трен|александер|мальдини|рамос|карлос|кафу|бастони|гвардиол|df|защ/i;
+  const mfRe = /зидан|родри|беллингем|де брёйне|де брюйне|вирц|вальверде|мусиала|педри|гави|кроос|модрич|райс|эдегор|палмер|фернандеш|камавинга|тчуамени|хави|иньеста|mf|пз/i;
+
+  const getRole = (c) => {
+    const txt = (c.pos || '') + ' ' + (c.name || '');
+    if (gkRe.test(txt)) return 'GK';
+    if (dfRe.test(txt)) return 'DF';
+    if (mfRe.test(txt)) return 'MF';
+    return 'FW';
+  };
+
+  const used = new Set();
+  const pick = (role, count) => {
+    const res = [];
+    for (const c of owned) {
+      if (!used.has(c.id) && getRole(c) === role && res.length < count) {
+        used.add(c.id);
+        res.push(c);
+      }
+    }
+    return res;
+  };
+
+  const gk = pick('GK', 1);
+  const df = pick('DF', 4);
+  const mf = pick('MF', 3);
+  const fw = pick('FW', 3);
+
+   const top11 = [gk[0], df[0], df[1], df[2], df[3], mf[0], mf[1], mf[2], fw[0], fw[1], fw[2]];
+  const active = top11.filter(Boolean);
+  const ovr = active.length ? Math.round(active.reduce((s, c) => s + c.r, 0) / active.length) : 0;
+
   const mult = ovr >= 90 ? 1.5 : (ovr >= 86 ? 1.25 : (ovr >= 82 ? 1.1 : 1.0));
   return { top11, ovr, mult };
 }
+
 
 function openSquad433() {
   const sq = getSquad433();
@@ -2968,6 +3004,306 @@ renderLadder();
     };
   }
 });
+function playSquadMatch() {
+  const sq = getSquad433();
+  const activeCount = sq.top11.filter(Boolean).length;
+  if (activeCount < 5) {
+    alert('Собери хотя бы 5 игроков в состав 4-3-3 из паков, чтобы выйти на поле!');
+    return;
+  }
+  const td = new Date().toISOString().slice(0, 10);
+  if (state.sqMatchDate !== td) { state.sqMatchDate = td; state.sqMatchCount = 0; }
+  if ((state.sqMatchCount || 0) >= 3) {
+    alert('⏳ Команда устала! Лимит на сегодня: 3 матча в день. Возвращайся завтра!');
+    return;
+  }
+  state.sqMatchCount = (state.sqMatchCount || 0) + 1;
+
+  const rivals = [
+    { name:'👑 Галактикос Дона Карло', ovr:88 },
+    { name:'🧠 Тики-Така Пепа', ovr:86 },
+    { name:'🔥 Гегенпрессинг Клоппа', ovr:84 }
+  ];
+  const opp = rivals[Math.floor(Math.random() * rivals.length)];
+  const myPower = (sq.ovr || 75) + (activeCount * 1.2) + (Math.random() * 14 - 7);
+  const oppPower = opp.ovr + 11 + (Math.random() * 14 - 7);
+
+  let myGoals = Math.max(0, Math.floor((myPower - oppPower + 12) / 6));
+  let oppGoals = Math.max(0, Math.floor((oppPower - myPower + 10) / 6));
+  if (myGoals === oppGoals && myPower > oppPower) myGoals += 1;
+
+  const scorers = sq.top11.filter(Boolean).slice(-5);
+  const pickScorer = () => scorers[Math.floor(Math.random() * scorers.length)].name;
+  let log = [];
+  for (let i = 0; i < myGoals; i++) log.push('⚽ ' + (12 + i * 24) + '\' ГОООЛ! ' + pickScorer() + ' прошивает вратаря соперника!');
+  for (let i = 0; i < oppGoals; i++) log.push('💢 ' + (19 + i * 28) + '\' Соперник (' + opp.name + ') реализует контратаку.');
+  if (!log.length) log.push('🧤 Напряжённая борьба в центре поля без забитых мячей.');
+
+  const win = myGoals > oppGoals;
+  const prize = win ? 220 : (myGoals === oppGoals ? 80 : 25);
+  state.bonusVirt += prize;
+  state.bonusXp += win ? 35 : 10;
+  saveState();
+
+  document.getElementById('utModalTitle').textContent = (win ? '🏆 ПОБЕДА В БИТВЕ СОСТАВОВ!' : '⚔️ ИТОГ МАТЧА СОСТАВОВ');
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="font-size:13px;font-weight:800;margin-bottom:4px;">⭐ Твой 4-3-3 (' + sq.ovr + ' OVR) vs ' + opp.name + ' (' + opp.ovr + ' OVR)</div>' +
+    '<div style="font-size:26px;font-weight:900;color:' + (win ? 'var(--green)' : 'var(--yellow)') + ';margin:6px 0;">' + myGoals + ' : ' + oppGoals + '</div>' +
+    '<div style="text-align:left;background:var(--bg);padding:8px;border-radius:8px;border:1px solid var(--border);font-size:11px;line-height:1.6;margin-bottom:8px;">' + log.join('<br>') + '</div>' +
+    '<div style="font-size:12px;color:var(--green);font-weight:800;">Призовые за матч: +' + prize + ' ₽ (Осталось игр сегодня: ' + (3 - state.sqMatchCount) + '/3)</div>';
+  openModal('utModal');
+}
+
+function doSbcExchange() {
+  const d = state.utDupes || 0;
+  if (d < 3) { alert('Для СБЧ нужно минимум 3 дубликата карточек (сейчас: ' + d + ' шт.)!'); return; }
+  state.utDupes = d - 3;
+  saveState();
+  openFreePack('gold');
+}
+
+const _v14OpenSquad433 = openSquad433;
+openSquad433 = function() {
+  _v14OpenSquad433.apply(this, arguments);
+  const body = document.getElementById('utModalBody');
+  if (body) {
+    body.innerHTML += '<button class="btn-main" style="margin-top:10px;padding:9px;font-size:12px;" onclick="playSquadMatch()">⚔️ Сыграть матч составом 4-3-3 (до +220 ₽)</button>';
+  }
+};
+
+const _v14OpenAlbum = openAlbum;
+openAlbum = function() {
+  _v14OpenAlbum.apply(this, arguments);
+  const body = document.getElementById('utModalBody');
+  const d = state.utDupes || 0;
+  if (body) {
+    body.innerHTML += '<button class="btn-sec" style="margin-top:6px;padding:8px;font-size:12px;border-color:#a855f7;color:#a855f7;" onclick="doSbcExchange()">🧪 СБЧ: Обменять 3 дубликата → Золотой пак (' + d + '/3)</button>';
+  }
+};
+
+function openPressConf() {
+  const td = new Date().toISOString().slice(0, 10);
+  if (state.pressDate === td) {
+    alert('🎙️ Пресс-конференция на сегодня уже проведена! Мораль фанатов: +15% к билетам активна.');
+    return;
+  }
+  const questions = [
+    { q:'Журналист Marca: «Как оцените игру лидеров атаки в последнем туре?»', a:['🔥 Мы играем в лучший футбол в Европе!', '🧠 Главное — дисциплина и результат команды.', '⚡ Молодёжь готова разрывать любого соперника!'] },
+    { q:'Журналист ESPN: «Реал Мадрид способен забрать требл в этом сезоне?»', a:['👑 В Мадриде требуют только все трофеи!', '📊 Идём от матча к матчу, без лишнего шума.', '🏟️ С такой поддержкой Бернабеу нам всё по силам!'] }
+  ];
+  const item = questions[Math.floor(Math.random() * questions.length)];
+  document.getElementById('utModalTitle').textContent = '🎙️ Пресс-конференция после матча';
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="font-size:12px;color:#fff;font-weight:700;margin-bottom:10px;text-align:left;">' + item.q + '</div>' +
+    item.a.map((ans, idx) =>
+      '<button class="btn-sec" style="margin-bottom:6px;text-align:left;font-size:11px;padding:8px;" onclick="finishPressConf(' + idx + ')">' + ans + '</button>'
+    ).join('');
+  openModal('utModal');
+}
+
+function finishPressConf(choice) {
+  state.pressDate = new Date().toISOString().slice(0, 10);
+  const bonus = choice === 0 ? 110 : (choice === 1 ? 95 : 105);
+  state.bonusVirt += bonus;
+  state.bonusXp += 20;
+  saveState();
+  closeModal('utModal');
+  alert('🎙️ Отличное интервью! Фанаты в восторге: +' + bonus + ' ₽ и +20 XP зачислены!');
+}
+let madfutDraft = null;
+const DRAFT_SLOTS = [
+  { key:'LW', label:'ЛВ (Капитан)', role:'FW' },
+  { key:'ST', label:'ФРВ (Нападающий)', role:'FW' },
+  { key:'RW', label:'ПВ (Вингер)', role:'FW' },
+  { key:'LCM', label:'ЛЦП (Полузащитник)', role:'MF' },
+  { key:'CM', label:'ЦП (Центр)', role:'MF' },
+  { key:'RCM', label:'ПЦП (Полузащитник)', role:'MF' },
+  { key:'LB', label:'ЛЗ (Защитник)', role:'DF' },
+  { key:'LCB', label:'ЛЦЗ (Защитник)', role:'DF' },
+  { key:'RCB', label:'ПЦЗ (Защитник)', role:'DF' },
+  { key:'RB', label:'ПЗ (Защитник)', role:'DF' },
+  { key:'GK', label:'ВРТ (Вратарь)', role:'GK' }
+];
+
+function startMadfutDraft() {
+  if ((calcStats().free || 0) < 200) {
+    alert('Для входа в FUT Драфт нужно 200 ₽ свободного баланса!');
+    return;
+  }
+  state.bonusVirt -= 200;
+  saveState();
+  madfutDraft = { step: 0, squad: [], usedIds: new Set(), round: 0 };
+  renderDraftPick();
+}
+
+function getCardClubRole(c) {
+  if (c.pos === 'GK' || c.pos === 'DF' || c.pos === 'MF' || c.pos === 'FW') return c.pos;
+  const txt = (c.pos || '') + ' ' + (c.name || '');
+  if (/куртуа|доннарумма|алиссон|эдерсон|тер штеген|нойер|облак|мартинес|буффон|яшин|касильяс|вр|gk/i.test(txt)) return 'GK';
+  if (/ван дейк|рюдигер|салиба|диаш|хакими|карвахаль|тео|кубарси|араухо|милитао|дэвис|мальдини|рамос|карлос|бастони|гвардиол|защ|df/i.test(txt)) return 'DF';
+  if (/зидан|родри|беллингем|де брёйне|де брюйне|вирц|вальверде|мусиала|педри|гави|кроос|модрич|райс|эдегор|палмер|фернандеш|гюлер|хави|иньеста|пз|mf/i.test(txt)) return 'MF';
+  return 'FW';
+}
+
+
+function renderDraftPick() {
+  if (!madfutDraft) return;
+  if (madfutDraft.step >= 11) {
+    renderDraftTournament();
+    return;
+  }
+  const slot = DRAFT_SLOTS[madfutDraft.step];
+  const avail = UT_CARDS.filter(c => !madfutDraft.usedIds.has(c.id));
+  const rolePool = avail.filter(c => getCardClubRole(c) === slot.role);
+  const pool = (rolePool.length >= 5 ? rolePool : avail).slice().sort(() => Math.random() - 0.5).slice(0, 5);
+
+  document.getElementById('utModalTitle').textContent = '🏆 FUT ДРАФТ 27 • Выбор ' + (madfutDraft.step + 1) + '/11';
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="font-size:12px;color:var(--yellow);font-weight:800;margin-bottom:8px;">Позиция: ' + slot.label + ' — выбери 1 из 5 карточек:</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">' +
+    pool.map(c => {
+      const col = c.tier === 'legend' ? '#38bdf8' : (c.tier === 'gold' ? 'var(--yellow)' : '#d97706');
+            return '<div onclick="pickDraftCard(\'' + c.id + '\')" style="background:var(--bg);border:1.5px solid ' + col + ';border-radius:8px;padding:8px 6px;cursor:pointer;text-align:center;">' +
+
+        '<div style="font-size:16px;font-weight:900;color:' + col + ';">' + c.r + '</div>' +
+        '<div style="font-size:12px;font-weight:800;color:#fff;margin:2px 0;">' + c.name + '</div>' +
+        '<div style="font-size:10px;color:var(--muted);">' + (c.club || 'Звезда') + '</div></div>';
+    }).join('') + '</div>';
+  openModal('utModal');
+}
+
+function pickDraftCard(cardId) {
+  const card = UT_CARDS.find(c => c.id === cardId);
+  if (!card || !madfutDraft) return;
+  madfutDraft.usedIds.add(card.id);
+  madfutDraft.squad.push(card);
+  madfutDraft.step += 1;
+  renderDraftPick();
+}
+
+function calcDraftScore() {
+  const sq = madfutDraft.squad;
+  const ovr = Math.round(sq.reduce((s, c) => s + c.r, 0) / sq.length);
+  const clubs = {};
+  let icons = 0;
+  sq.forEach(c => {
+    if (c.tier === 'legend') icons++;
+    const cl = c.club || 'Other';
+    clubs[cl] = (clubs[cl] || 0) + 1;
+  });
+  let chem = 45 + (icons * 9);
+  Object.values(clubs).forEach(cnt => { if (cnt > 1) chem += (cnt - 1) * 11; });
+  chem = Math.min(100, chem);
+  return { ovr, chem, total: ovr + chem };
+}
+
+function renderDraftTournament() {
+  const st = calcDraftScore();
+  const rounds = ['1/8 Финала', '1/4 Финала', 'Полуфинал', '🏆 ФИНАЛ КУБКА'];
+  const rName = rounds[madfutDraft.round] || 'Финал';
+
+  document.getElementById('utModalTitle').textContent = '🏆 FUT ДРАФТ • Рейтинг ' + st.total + ' (' + st.ovr + ' OVR + ' + st.chem + ' CHEM)';
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="background:linear-gradient(180deg,#14532d,#166534);border:1px solid rgba(255,255,255,0.4);border-radius:8px;padding:8px;margin-bottom:8px;font-size:11px;color:#fff;">' +
+      '<b>Твой состав 4-3-3:</b> ' + madfutDraft.squad.map(c => c.name + ' (' + c.r + ')').join(' • ') +
+    '</div>' +
+    '<div style="font-size:13px;font-weight:800;color:var(--yellow);margin-bottom:8px;">Следующий матч: ' + rName + '</div>' +
+    '<button class="btn-main" style="padding:10px;font-size:13px;" onclick="playDraftRound()">⚽ Сыграть матч плей-офф</button>';
+}
+
+function playDraftRound() {
+  const st = calcDraftScore();
+  const rIdx = madfutDraft.round;
+  const oppStrength = 162 + (rIdx * 7) + Math.floor(Math.random() * 14);
+  const myRoll = st.total + Math.floor(Math.random() * 18);
+
+  let myG = myRoll >= oppStrength ? (1 + Math.floor(Math.random() * 3)) : Math.floor(Math.random() * 2);
+  let opG = myRoll >= oppStrength ? Math.floor(Math.random() * myG) : (myG + 1 + Math.floor(Math.random() * 2));
+
+  if (myG <= opG) {
+    const consolation = rIdx * 120;
+    if (consolation > 0) state.bonusVirt += consolation;
+    saveState();
+    document.getElementById('utModalTitle').textContent = '❌ Вылет из Кубка Драфта (' + myG + ':' + opG + ')';
+    document.getElementById('utModalBody').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Соперник оказался сильнее в раунде плей-офф.</div>' +
+      '<div style="font-size:13px;color:var(--green);font-weight:800;">Призовые за пройденные стадии: +' + consolation + ' ₽</div>' +
+      '<button class="btn-main" style="margin-top:10px;" onclick="startMadfutDraft()">🔄 Новый Драфт (200 ₽)</button>';
+    madfutDraft = null;
+    return;
+  }
+
+  madfutDraft.round += 1;
+  if (madfutDraft.round >= 4) {
+    state.bonusVirt += 950;
+    state.bonusXp += 100;
+    saveState();
+    madfutDraft = null;
+    alert('🏆 ЧЕМПИОН FUT ДРАФТА 27! Победа в финале ' + myG + ':' + opG + '! Выигрыш +950 ₽ и Золотой пак в подарок!');
+    openFreePack('gold');
+    return;
+  }
+
+  alert('✅ Победа ' + myG + ':' + opG + '! Выход в следующий раунд плей-офф!');
+  renderDraftTournament();
+}
+UT_CARDS.push(
+  // 12 ВРАТАРЕЙ (GK)
+  { id:'gk1', name:'Куртуа', club:'Реал Мадрид', pos:'GK', r:90, tier:'gold' },
+  { id:'gk2', name:'Доннарумма', club:'ПСЖ', pos:'GK', r:89, tier:'gold' },
+  { id:'gk3', name:'Алиссон', club:'Ливерпуль', pos:'GK', r:89, tier:'gold' },
+  { id:'gk4', name:'Эдерсон', club:'Ман Сити', pos:'GK', r:88, tier:'gold' },
+  { id:'gk5', name:'Облак', club:'Атлетико', pos:'GK', r:88, tier:'gold' },
+  { id:'gk6', name:'Тер Штеген', club:'Барселона', pos:'GK', r:88, tier:'gold' },
+  { id:'gk7', name:'Мартинес', club:'Астон Вилла', pos:'GK', r:87, tier:'gold' },
+  { id:'gk8', name:'Райя', club:'Арсенал', pos:'GK', r:84, tier:'bronze' },
+  { id:'gk9', name:'Лунин', club:'Реал Мадрид', pos:'GK', r:82, tier:'bronze' },
+  { id:'gk10', name:'Мамардашвили', club:'Валенсия', pos:'GK', r:85, tier:'bronze' },
+  { id:'gk11', name:'Буффон', club:'Кумир', pos:'GK', r:95, tier:'legend' },
+  { id:'gk12', name:'Яшин', club:'Кумир', pos:'GK', r:96, tier:'legend' },
+
+  // 12 ЗАЩИТНИКОВ (DF)
+  { id:'df1', name:'Ван Дейк', club:'Ливерпуль', pos:'DF', r:90, tier:'gold' },
+  { id:'df2', name:'Рюдигер', club:'Реал Мадрид', pos:'DF', r:88, tier:'gold' },
+  { id:'df3', name:'Салиба', club:'Арсенал', pos:'DF', r:88, tier:'gold' },
+  { id:'df4', name:'Диаш', club:'Ман Сити', pos:'DF', r:88, tier:'gold' },
+  { id:'df5', name:'Хакими', club:'ПСЖ', pos:'DF', r:87, tier:'gold' },
+  { id:'df6', name:'Карвахаль', club:'Реал Мадрид', pos:'DF', r:87, tier:'gold' },
+  { id:'df7', name:'Тео Эрнандес', club:'Милан', pos:'DF', r:87, tier:'gold' },
+  { id:'df8', name:'Гвардиол', club:'Ман Сити', pos:'DF', r:84, tier:'bronze' },
+  { id:'df9', name:'Бальде', club:'Барселона', pos:'DF', r:82, tier:'bronze' },
+  { id:'df10', name:'Фримпонг', club:'Байер', pos:'DF', r:84, tier:'bronze' },
+  { id:'df11', name:'Мальдини', club:'Кумир', pos:'DF', r:96, tier:'legend' },
+  { id:'df12', name:'Роберто Карлос', club:'Кумир', pos:'DF', r:94, tier:'legend' },
+
+  // 12 ПОЛУЗАЩИТНИКОВ (MF)
+  { id:'mf1', name:'Беллингем', club:'Реал Мадрид', pos:'MF', r:91, tier:'gold' },
+  { id:'mf2', name:'Де Брёйне', club:'Ман Сити', pos:'MF', r:90, tier:'gold' },
+  { id:'mf3', name:'Педри', club:'Барселона', pos:'MF', r:88, tier:'gold' },
+  { id:'mf4', name:'Мусиала', club:'Бавария', pos:'MF', r:88, tier:'gold' },
+  { id:'mf5', name:'Эдегор', club:'Арсенал', pos:'MF', r:89, tier:'gold' },
+  { id:'mf6', name:'Райс', club:'Арсенал', pos:'MF', r:87, tier:'gold' },
+  { id:'mf7', name:'Палмер', club:'Челси', pos:'MF', r:87, tier:'gold' },
+  { id:'mf8', name:'Гави', club:'Барселона', pos:'MF', r:83, tier:'bronze' },
+  { id:'mf9', name:'Камавинга', club:'Реал Мадрид', pos:'MF', r:84, tier:'bronze' },
+  { id:'mf10', name:'Тчуамени', club:'Реал Мадрид', pos:'MF', r:85, tier:'bronze' },
+  { id:'mf11', name:'Хави', club:'Кумир', pos:'MF', r:94, tier:'legend' },
+  { id:'mf12', name:'Иньеста', club:'Кумир', pos:'MF', r:94, tier:'legend' },
+
+  // 12 НАПАДАЮЩИХ (FW)
+  { id:'fw1', name:'Салах', club:'Ливерпуль', pos:'FW', r:90, tier:'gold' },
+  { id:'fw2', name:'Кейн', club:'Бавария', pos:'FW', r:90, tier:'gold' },
+  { id:'fw3', name:'Левандовски', club:'Барселона', pos:'FW', r:88, tier:'gold' },
+  { id:'fw4', name:'Гризманн', club:'Атлетико', pos:'FW', r:88, tier:'gold' },
+  { id:'fw5', name:'Лаутаро', club:'Интер', pos:'FW', r:89, tier:'gold' },
+  { id:'fw6', name:'Родриго', club:'Реал Мадрид', pos:'FW', r:87, tier:'gold' },
+  { id:'fw7', name:'Рафинья', club:'Барселона', pos:'FW', r:87, tier:'gold' },
+  { id:'fw8', name:'Эндрик', club:'Реал Мадрид', pos:'FW', r:81, tier:'bronze' },
+  { id:'fw9', name:'Нико Уильямс', club:'Атлетик', pos:'FW', r:85, tier:'bronze' },
+  { id:'fw10', name:'Гарначо', club:'Ман Юнайтед', pos:'FW', r:81, tier:'bronze' },
+  { id:'fw11', name:'Пеле', club:'Кумир', pos:'FW', r:98, tier:'legend' },
+  { id:'fw12', name:'Роналдо Зубастик', club:'Кумир', pos:'FW', r:96, tier:'legend' }
+);
 
 renderAll();
 
