@@ -142,12 +142,21 @@
      <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">Выбери лигу и нажми «Загрузить»</div>
     </div>
   </div>
+  <div class="card" id="ladderCard" style="display:none;border-color:var(--yellow);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:14px;">🪜 Лесенка (5 шагов)</strong>
+      <button class="btn-sec" style="width:auto;padding:2px 8px;margin:0;font-size:11px;" onclick="document.getElementById('ladderCard').style.display='none'">×</button>
+    </div>
+    <div id="ladderBody"></div>
+  </div>
 
   <div class="card">
-    <div class="mode-switch">
-      <button class="mode-btn active" id="btnModeSingle" onclick="setBetMode('single')">Ординар</button>
-      <button class="mode-btn" id="btnModeExpress" onclick="setBetMode('express')">Экспресс</button>
+       <div class="mode-switch" style="display:flex;gap:4px;">
+      <button class="mode-btn active" style="flex:1;" id="btnModeSingle" onclick="setBetMode('single')">Ординар</button>
+      <button class="mode-btn" style="flex:1;" id="btnModeExpress" onclick="setBetMode('express')">Экспресс</button>
+      <button class="mode-btn" style="flex:1;" id="btnModeLadder" onclick="openLadderPanel()">🪜 Лесенка</button>
     </div>
+
     <div id="singleForm">
       <input type="text" id="inMatch" placeholder="Матч (например: Арсенал — Челси)">
       <div class="chips">
@@ -303,6 +312,8 @@ onclick="setAmt('MAX')">MAX</button>
       <button class="btn-sec" style="margin:0;padding:8px 4px;font-size:11px;border-color:#38bdf8;color:#38bdf8;" onclick="openPack('legend')">💎 Легенда<br><b>1500 ₽</b></button>
     </div>
     <button class="btn-sec" style="margin:0;padding:7px;font-size:12px;" onclick="openAlbum()">📖 Открыть мой альбом игроков</button>
+        <button class="btn-main" style="margin-top:6px;padding:7px;font-size:12px;background:#0284c7;" onclick="openSquad433()">⚽ Мой состав 4-3-3 (OVR & Бонус билетов)</button>
+
   </div>
   <div class="card" style="border-color:var(--green);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -331,6 +342,20 @@ onclick="setAmt('MAX')">MAX</button>
 
 <!-- ВКЛАДКА 4: КВЕСТЫ -->
 <div id="page-quests" class="page">
+      <div class="card" style="border-color:#a855f7;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <div>
+        <strong style="font-size:14px;">🎖️ Season Battle Pass</strong>
+        <div style="font-size:11px;color:var(--muted);">+15 XP за заход • +10 за квиз • +5 за игры</div>
+      </div>
+      <span id="bpLevelBadge" class="badge-virt" style="color:#a855f7;">Ур. 1 / 30</span>
+    </div>
+    <div style="background:var(--bg);height:8px;border-radius:4px;overflow:hidden;margin-bottom:8px;">
+      <div id="bpProgressFill" style="height:100%;width:0%;background:linear-gradient(90deg,#a855f7,#38bdf8);"></div>
+    </div>
+    <div id="bpTrackGrid" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;"></div>
+  </div>
+
       <div class="card" style="border-color:var(--yellow);display:flex;justify-content:space-between;align-items:center;">
     <div>
       <strong style="font-size:14px;">☀️ Ежедневные квесты</strong>
@@ -366,6 +391,13 @@ onclick="setAmt('MAX')">MAX</button>
     <div id="stadUpgrades" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px;"></div>
     <button id="stadTicketBtn" class="btn-main" style="padding:8px;font-size:12px;background:#0284c7;" onclick="claimTickets()">🎟️ Собрать билеты (+30 ₽)</button>
   </div>
+  <div class="card" style="border-color:#38bdf8;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:14px;">🏆 Зал славы (Рекорды)</strong>
+      <span style="font-size:10px;color:#38bdf8;">За всё время</span>
+    </div>
+    <div id="hofGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
+  </div>
 
     <div class="card" style="border-color:var(--gold);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -396,6 +428,8 @@ onclick="setAmt('MAX')">MAX</button>
 
     <strong style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Управление и APK</strong>
     <button class="btn-sec" onclick="exportBackup()">💾 Скачать резервную копию (JSON)</button>
+        <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importBackup(event)">
+    <button class="btn-sec" style="border-color:#38bdf8;color:#38bdf8;" onclick="document.getElementById('jsonImportInput').click()">📂 Загрузить копию (JSON)</button>
     <button class="btn-sec" style="color:var(--red);border-color:var(--red);" onclick="resetForFriends()">🔄 Сбросить профиль до нуля (1000 ₽ для APK/друзей)</button>
   </div>
 </div>
@@ -2653,6 +2687,287 @@ async function openMatchReview(betId) {
     document.getElementById('utModalBody').innerHTML = '<div style="color:var(--red);font-size:12px;">Ошибка загрузки данных ESPN.</div>';
   }
 }
+const _origOpenPack = openPack;
+openPack = function(type) {
+  const beforeLen = (state.utCards || []).length;
+  _origOpenPack.apply(this, arguments);
+  if ((state.utCards || []).length === beforeLen) {
+    state.utDupes = (state.utDupes || 0) + 1;
+    localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+  }
+};
+
+function sellAllDupes() {
+  const d = state.utDupes || 0;
+  if (d <= 0) { alert('Дубликатов пока нет!'); return; }
+  const gain = d * 120;
+  state.utDupes = 0;
+  state.bonusVirt += gain;
+  saveState();
+  openAlbum();
+  alert('💰 Продано дубликатов: ' + d + ' шт. за +' + gain + ' ₽!');
+}
+
+const _origOpenAlbum = openAlbum;
+openAlbum = function() {
+  _origOpenAlbum.apply(this, arguments);
+  const body = document.getElementById('utModalBody');
+  const d = state.utDupes || 0;
+  if (body) {
+    body.innerHTML += '<button class="btn-main" style="margin-top:10px;padding:8px;font-size:12px;background:var(--gold);color:#0b0e14;" onclick="sellAllDupes()">💰 Продать все дубликаты (' + d + ' шт. = +' + (d * 120) + ' ₽)</button>';
+  }
+};
+
+function getSquad433() {
+  const owned = (state.utCards || []).map(id => UT_CARDS.find(c => c.id === id)).filter(Boolean);
+  owned.sort((a, b) => b.r - a.r);
+  const top11 = owned.slice(0, 11);
+  const ovr = top11.length ? Math.round(top11.reduce((s, c) => s + c.r, 0) / top11.length) : 0;
+  const mult = ovr >= 90 ? 1.5 : (ovr >= 86 ? 1.25 : (ovr >= 82 ? 1.1 : 1.0));
+  return { top11, ovr, mult };
+}
+
+function openSquad433() {
+  const sq = getSquad433();
+  document.getElementById('utModalTitle').textContent = '⚽ Мой состав 4-3-3 • OVR ' + (sq.ovr || '—');
+  const slots = [
+    [sq.top11[8], sq.top11[9], sq.top11[10]],
+    [sq.top11[5], sq.top11[6], sq.top11[7]],
+    [sq.top11[1], sq.top11[2], sq.top11[3], sq.top11[4]],
+    [sq.top11[0]]
+  ];
+  const pitch = '<div style="background:linear-gradient(180deg,#14532d,#166534,#15803d);border:1.5px solid rgba(255,255,255,0.45);border-radius:10px;padding:10px 4px;margin:8px 0;">' +
+    slots.map(row => '<div style="display:flex;justify-content:space-around;margin:6px 0;">' +
+      row.map(p => p
+        ? '<div style="background:rgba(11,14,20,0.85);border:1px solid var(--gold);border-radius:6px;padding:3px 5px;min-width:54px;text-align:center;"><div style="font-size:11px;font-weight:900;color:var(--yellow);">' + p.r + '</div><div style="font-size:9px;font-weight:700;color:#fff;">' + p.name + '</div></div>'
+        : '<div style="background:rgba(0,0,0,0.3);border:1px dashed rgba(255,255,255,0.3);border-radius:6px;padding:6px 5px;min-width:54px;font-size:9px;color:rgba(255,255,255,0.5);">Пусто</div>'
+      ).join('') + '</div>').join('') + '</div>';
+
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="font-size:12px;color:var(--muted);">Автосбор лучших 11 карточек из альбома (' + sq.top11.length + '/11)</div>' +
+    pitch +
+    '<div style="font-size:12px;color:var(--green);font-weight:800;">🎟️ Множитель билетов Бернабеу: ×' + sq.mult.toFixed(2) + '</div>' +
+    '<div style="font-size:10px;color:var(--muted);margin-top:3px;">OVR 82+ → ×1.10 • OVR 86+ → ×1.25 • OVR 90+ → ×1.50</div>';
+  openModal('utModal');
+}
+
+const _origGetStadStats = getStadStats;
+getStadStats = function() {
+  const st = _origGetStadStats.apply(this, arguments);
+  const sq = getSquad433();
+  st.inc = Math.round(st.inc * sq.mult);
+  return st;
+};
+const BP_REWARDS = {
+  3:  { icon:'💰', label:'+100 ₽', fn: () => { state.bonusVirt += 100; } },
+  5:  { icon:'🥉', label:'Бронза Пак', fn: () => { openFreePack('bronze'); } },
+  10: { icon:'💵', label:'+250 ₽', fn: () => { state.bonusVirt += 250; } },
+  15: { icon:'🥇', label:'Золото Пак', fn: () => { openFreePack('gold'); } },
+  20: { icon:'🏟️', label:'+3000 мест', fn: () => { state.bpCapBonus = (state.bpCapBonus || 0) + 3000; } },
+  25: { icon:'👑', label:'+500 ₽', fn: () => { state.bonusVirt += 500; } },
+  30: { icon:'💎', label:'Легенда Пак', fn: () => { openFreePack('legend'); } }
+};
+function openFreePack(tier) {
+  if (!state.utCards) state.utCards = [];
+  const pool = UT_CARDS.filter(x => x.tier === tier);
+  const card = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !state.utCards.includes(card.id);
+  if (isNew) state.utCards.push(card.id);
+  else state.bonusVirt += 150;
+  document.getElementById('utModalTitle').textContent = '🎖️ Награда Battle Pass!';
+  document.getElementById('utModalBody').innerHTML = renderCardHtml(card, isNew);
+  openModal('utModal');
+}
+function getBpStats() {
+  const wins = state.bets.filter(b => b.status === 'win').length;
+  const qDone = (state.quizDone || []).length;
+  const sXp = (wins * 15) + (qDone * 10) + ((state.bonusXp || 0) / 5);
+  const lvl = Math.min(30, Math.max(1, Math.floor(sXp / 50) + 1));
+  const pct = Math.min(100, Math.round(((sXp % 50) / 50) * 100));
+  return { sXp, lvl, pct };
+}
+function claimBpLevel(lvl) {
+  if (!state.bpClaimed) state.bpClaimed = [];
+  if (state.bpClaimed.includes(lvl)) return;
+  const st = getBpStats();
+  if (st.lvl < lvl) return;
+  state.bpClaimed.push(lvl);
+  const rw = BP_REWARDS[lvl];
+  if (rw) rw.fn();
+  else state.bonusVirt += 50;
+  saveState();
+  renderBattlePass();
+}
+function renderBattlePass() {
+  const track = document.getElementById('bpTrackGrid');
+  if (!track) return;
+  const st = getBpStats();
+  const claimed = state.bpClaimed || [];
+  const bdg = document.getElementById('bpLevelBadge');
+  const fill = document.getElementById('bpProgressFill');
+  if (bdg) bdg.textContent = 'Ур. ' + st.lvl + ' / 30 (' + Math.round(st.sXp) + ' XP)';
+  if (fill) fill.style.width = (st.lvl >= 30 ? 100 : st.pct) + '%';
+
+  let html = '';
+  for (let i = 1; i <= 30; i++) {
+    const rw = BP_REWARDS[i] || { icon:'🪙', label:'+50 ₽' };
+    const unlocked = st.lvl >= i;
+    const got = claimed.includes(i);
+    const border = got ? 'var(--green)' : (unlocked ? '#a855f7' : 'var(--border)');
+    html += '<div onclick="' + (unlocked && !got ? ('claimBpLevel(' + i + ')') : '') + '" style="min-width:66px;padding:6px 4px;border-radius:8px;border:1px solid ' + border + ';background:' + (unlocked ? 'rgba(168,85,247,0.14)' : 'var(--bg)') + ';text-align:center;opacity:' + (unlocked ? '1' : '0.45') + ';cursor:' + (unlocked && !got ? 'pointer' : 'default') + ';">' +
+      '<div style="font-size:9px;font-weight:800;color:var(--muted);">УР. ' + i + '</div>' +
+      '<div style="font-size:16px;margin:2px 0;">' + rw.icon + '</div>' +
+      '<div style="font-size:9px;font-weight:800;color:' + (got ? 'var(--green)' : '#fff') + ';">' + (got ? '✓ Взято' : (unlocked ? 'Забрать!' : rw.label)) + '</div></div>';
+  }
+  track.innerHTML = html;
+}
+renderBattlePass();
+function importBackup(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.bets)) {
+        alert('❌ Неверный формат файла резервной копии!');
+        return;
+      }
+      localStorage.setItem('stakes_virt_v1', JSON.stringify(parsed));
+      alert('✅ Профиль успешно восстановлен из JSON! Перезагружаем...');
+      location.reload();
+    } catch (err) {
+      alert('❌ Ошибка чтения JSON-файла.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderHallOfFame() {
+  const grid = document.getElementById('hofGrid');
+  if (!grid) return;
+  const st = calcStats();
+  const curBal = Math.round((st.free || 0) + (st.inPlay || 0));
+  if (!state.peakBal || curBal > state.peakBal) {
+    state.peakBal = curBal;
+    localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+  }
+  const wins = state.bets.filter(b => b.status === 'win');
+  const maxOdds = wins.length ? Math.max(...wins.map(b => Number(b.odds) || 0)).toFixed(2) : '0.00';
+  let bestStreak = 0, curStreak = 0;
+  state.bets.slice().reverse().forEach(b => {
+    if (b.status === 'win') { curStreak++; if (curStreak > bestStreak) bestStreak = curStreak; }
+    else if (b.status === 'loss' || b.status === 'lose') curStreak = 0;
+  });
+  const jugRec = state.jugBest || state.juggleBest || 0;
+
+  const cards = [
+    { icon:'💎', title:'Пиковый баланс', val: state.peakBal + ' ₽', col:'var(--yellow)' },
+    { icon:'🚀', title:'Макс. зашедший кэф', val: '@ ' + maxOdds, col:'var(--green)' },
+    { icon:'🔥', title:'Лучшая серия побед', val: bestStreak + ' подряд', col:'#f97316' },
+    { icon:'👟', title:'Рекорд чеканки', val: jugRec + ' набиваний', col:'#38bdf8' }
+  ];
+  grid.innerHTML = cards.map(c =>
+    '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;">' +
+    '<div style="font-size:16px;">' + c.icon + '</div>' +
+    '<div style="font-size:10px;color:var(--muted);margin:2px 0;">' + c.title + '</div>' +
+    '<strong style="font-size:13px;color:' + c.col + ';">' + c.val + '</strong></div>'
+  ).join('');
+}
+renderHallOfFame();
+function openLadderPanel() {
+  const card = document.getElementById('ladderCard');
+  if (card) card.style.display = 'block';
+  renderLadder();
+}
+
+function startLadder(amt) {
+  const startAmt = Number(amt) || 100;
+  if (calcStats().free < startAmt) { alert('Недостаточно свободных рублей для старта Лесенки!'); return; }
+  state.ladder = { step: 1, start: startAmt, bank: startAmt };
+  saveState();
+  renderLadder();
+}
+
+function advanceLadder(win) {
+  if (!state.ladder) return;
+  if (!win) {
+    alert('❌ Шаг Лесенки не зашёл! Серия завершена. Старт потерян.');
+    state.bonusVirt -= state.ladder.start;
+    state.ladder = null;
+    saveState();
+    renderLadder();
+    return;
+  }
+  const odds = Number(document.getElementById('ladOddsInp')?.value) || 1.50;
+  const nextBank = Number((state.ladder.bank * odds).toFixed(2));
+  if (state.ladder.step >= 5) {
+    const bonus = Number((nextBank * 0.5).toFixed(2));
+    const totalWin = Number((nextBank + bonus - state.ladder.start).toFixed(2));
+    state.bonusVirt += totalWin;
+    state.bonusXp += 150;
+    state.ladder = null;
+    saveState();
+    renderLadder();
+    alert('🏆 ЛЕСЕНКА 5/5 ПРОЙДЕНА! Итог: ' + nextBank + ' ₽ + бонус 50% (' + bonus + ' ₽) зачислены на баланс!');
+    return;
+  }
+  state.ladder.bank = nextBank;
+  state.ladder.step += 1;
+  saveState();
+  renderLadder();
+}
+
+function cashoutLadder() {
+  if (!state.ladder) return;
+  const profit = Number((state.ladder.bank - state.ladder.start).toFixed(2));
+  if (profit > 0) state.bonusVirt += profit;
+  state.ladder = null;
+  saveState();
+  renderLadder();
+}
+
+function renderLadder() {
+  const box = document.getElementById('ladderBody');
+  if (!box) return;
+  if (!state.ladder) {
+    box.innerHTML = '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Пройди 5 шагов подряд, перенося всю выплату на следующий шаг, и получи <b>+50% бонусом</b> к финальному банку!</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">' +
+      '<button class="btn-sec" style="margin:0;padding:8px;font-size:12px;" onclick="startLadder(100)">Старт 100 ₽</button>' +
+      '<button class="btn-sec" style="margin:0;padding:8px;font-size:12px;" onclick="startLadder(250)">Старт 250 ₽</button>' +
+      '<button class="btn-sec" style="margin:0;padding:8px;font-size:12px;" onclick="startLadder(500)">Старт 500 ₽</button></div>';
+    return;
+  }
+  const L = state.ladder;
+  const stepsBar = [1, 2, 3, 4, 5].map(s =>
+    '<div style="flex:1;padding:4px 0;border-radius:6px;text-align:center;font-size:10px;font-weight:800;border:1px solid ' + (s === L.step ? 'var(--yellow)' : (s < L.step ? 'var(--green)' : 'var(--border)')) + ';background:' + (s < L.step ? 'rgba(34,197,94,0.2)' : (s === L.step ? 'rgba(234,179,8,0.2)' : 'var(--bg)')) + ';color:' + (s < L.step ? 'var(--green)' : (s === L.step ? 'var(--yellow)' : 'var(--muted)')) + ';">Шаг ' + s + '</div>'
+  ).join('');
+
+  box.innerHTML =
+    '<div style="display:flex;gap:4px;margin-bottom:8px;">' + stepsBar + '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;">' +
+      '<span>Текущий банк шага: <b style="color:var(--yellow);">' + L.bank + ' ₽</b></span>' +
+      '<span>Кэф шага: <input id="ladOddsInp" type="number" step="0.05" value="1.50" style="width:58px;padding:3px 5px;margin:0;display:inline-block;font-size:12px;"></span>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;">' +
+      '<button class="btn-main" style="flex:1;padding:7px;font-size:12px;" onclick="advanceLadder(true)">✅ Шаг зашёл</button>' +
+      '<button class="btn-sec" style="flex:1;margin:0;padding:7px;font-size:12px;border-color:var(--red);color:var(--red);" onclick="advanceLadder(false)">❌ Мимо</button>' +
+      (L.step > 1 ? '<button class="btn-sec" style="width:auto;margin:0;padding:7px 10px;font-size:11px;" onclick="cashoutLadder()">💰 Забрать</button>' : '') +
+    '</div>';
+}
+renderLadder();
+['addPushups', 'doWorkout', 'logPushups', 'claimWorkout'].forEach(fnName => {
+  if (typeof window[fnName] === 'function') {
+    const _origWork = window[fnName];
+    window[fnName] = function() {
+      if ((calcStats().free || 0) >= 100) {
+        alert('💪 Спортивная перезагрузка начисляет ₽ только когда свободный баланс меньше 100 ₽!');
+        return;
+      }
+      return _origWork.apply(this, arguments);
+    };
+  }
+});
 
 renderAll();
 
