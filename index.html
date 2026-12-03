@@ -179,6 +179,8 @@ onclick="setAmt('MAX')">MAX</button>
         <strong style="color:var(--green)" id="payoutPreview">0.00 ₽</strong>
       </div>
       <button class="btn-main" onclick="placeSingleBet()">Сделать ставку</button>
+          <button class="btn-sec" style="margin-top:6px;padding:7px;font-size:12px;border-color:#38bdf8;color:#38bdf8;" onclick="randomPrediction()">🎲 Случайный прогноз (Испытать удачу)</button>
+
     </div>
 
     <div id="expressForm" style="display:none;">
@@ -209,6 +211,14 @@ onclick="setAmt('MAX')">MAX</button>
     </div>
     <svg id="bankChart" width="100%" height="90" viewBox="0 0 320 90"></svg>
   </div>
+    <div class="card" style="border-color:rgba(56,189,248,0.4);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:13px;">📣 События и бонусы дня</strong>
+      <span style="font-size:10px;color:#38bdf8;">Live-статус</span>
+    </div>
+    <div id="homeFeedBox" style="display:flex;flex-direction:column;gap:5px;"></div>
+  </div>
+
 </div>
 <!-- ВКЛАДКА 2: МОИ ПАРИ -->
 <div id="page-bets" class="page">
@@ -301,6 +311,14 @@ onclick="setAmt('MAX')">MAX</button>
 
 <div class="card" id="finSummaryBox"></div>
   <div class="card">
+        <div class="card" style="border-color:var(--border);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:14px;">📜 История баланса</strong>
+      <span style="font-size:10px;color:var(--muted);">Доходы и расходы</span>
+    </div>
+    <div id="txHistoryList" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+  </div>
+
     <strong style="font-size:15px;display:block;margin-bottom:10px;">🛒 Магазин экипировки и комнаты</strong>
     <div class="shop-grid" id="shopContainer"></div>
   </div>
@@ -363,7 +381,17 @@ onclick="setAmt('MAX')">MAX</button>
       <span id="botLeagueBadge" class="badge-virt" style="color:var(--gold);">Топ-6</span>
     </div>
     <div id="botLeagueList"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+      <button class="btn-sec" style="flex:1;margin:0;padding:7px;font-size:11px;border-color:#38bdf8;color:#38bdf8;" onclick="shareFriendCode()">📤 Мой код</button>
+      <button class="btn-sec" style="flex:1;margin:0;padding:7px;font-size:11px;border-color:var(--green);color:var(--green);" onclick="addFriendByCode()">➕ Код друга</button>
+    </div>
+
     <button id="leaderBonusBtn" class="btn-main" style="margin-top:8px;padding:7px;font-size:12px;background:var(--gold);color:#0b0e14;display:none;" onclick="claimLeaderBonus()">👑 Бонус 1-го места (+75 ₽)</button>
+  </div>
+  <div style="text-align:center;padding:12px 8px 6px;color:var(--muted);font-size:11px;line-height:1.6;">
+    <div style="font-weight:800;color:#fff;letter-spacing:0.5px;margin-bottom:4px;">⚡ STAKES • Football Simulator</div>
+    <div>Creator & Game Design • <span style="color:var(--green);font-weight:700;">You</span></div>
+    <div>Live Data: <span style="color:#38bdf8;font-weight:700;">ESPN</span> • Hosting: <span style="color:#fff;font-weight:700;">GitHub</span> • Code AI: <span style="color:var(--yellow);font-weight:700;">Google AI</span></div>
   </div>
 
     <strong style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Управление и APK</strong>
@@ -1468,6 +1496,24 @@ async function loadRealMatches() {
       fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + league + '/scoreboard?dates=' + dt).then(r => r.ok ? r.json() : { events: [] })
     ));
     const events = allRes.flatMap(r => r.events || []);
+    const botMatches = events.map(ev => {
+      const comp = ev.competitions[0];
+      const hObj = comp.competitors.find(c => c.homeAway === 'home');
+      const aObj = comp.competitors.find(c => c.homeAway === 'away');
+      const ml = (comp.odds && comp.odds[0] && comp.odds[0].moneyline) || {};
+      const td = am => !am ? null : (am > 0 ? (1 + am / 100) : (1 + 100 / Math.abs(am))).toFixed(2);
+      return {
+        id: String(ev.id),
+        title: trTeam(hObj.team.shortDisplayName || hObj.team.name) + ' - ' + trTeam(aObj.team.shortDisplayName || aObj.team.name),
+        completed: ev.status.type.state === 'post',
+        homeScore: hObj.score,
+        awayScore: aObj.score,
+        o1: td(ml.home && ml.home.close && ml.home.close.odds) || '1.90',
+        ox: td(ml.draw && ml.draw.close && ml.draw.close.odds) || '3.40',
+        o2: td(ml.away && ml.away.close && ml.away.close.odds) || '2.10'
+      };
+    });
+    if (typeof syncBotsWithMatches === 'function') { syncBotsWithMatches(botMatches); renderBotLeague(); }
 
       const shownEvents = liveOnlyMode ? events.filter(ev => ev.status.type.state === 'in') : events;
     if (!shownEvents.length) {
@@ -2246,26 +2292,123 @@ function renderStadium() {
   svg.innerHTML = sky + stands + roof + led + pitch + lights;
 }
 renderStadium();
+function syncBotsWithMatches(matches) {
+  const td = new Date().toISOString().slice(0, 10);
+  if (!state.botProfiles) {
+    state.botProfiles = [
+      { id:'b1', name:'👑 Дон Карло', style:'Топ-клубы • ЛЧ', club:'Реал Мадрид', cup:'🏆 Кубок ЛЧ', wins:18, loses:7, bank:2150, stake:150, mode:'fav', hist:[] },
+      { id:'b2', name:'🧠 Тактик Пеп', style:'Осторожный (П1)', club:'Ман Сити', cup:'👑 Гроссмейстер АПЛ', wins:16, loses:8, bank:1920, stake:120, mode:'p1', hist:[] },
+      { id:'b3', name:'🔥 Безумный Клопп', style:'ОЗ и Тоталы', club:'Ливерпуль', cup:'⚽ Золотой мяч', wins:14, loses:11, bank:1740, stake:100, mode:'goals', hist:[] },
+      { id:'b4', name:'💎 Охотник за кэфами', style:'Риск (3.00+)', club:'Байер', cup:'💎 Снайпер кэфов', wins:9, loses:16, bank:1580, stake:80, mode:'risk', hist:[] },
+      { id:'b5', name:'⚡ Скаут Ямаль', style:'Атакующий стиль', club:'Барселона', cup:'🌟 Вундеркинд', wins:12, loses:10, bank:1350, stake:100, mode:'p2', hist:[] }
+    ];
+  }
+  if (!Array.isArray(matches) || !matches.length) return;
+
+  let changed = false;
+  state.botProfiles.forEach(b => {
+    if (!b.hist) b.hist = [];
+    if (b.bet && b.bet.status === 'pending') {
+      const m = matches.find(x => String(x.id) === String(b.bet.matchId) || (x.title === b.bet.match));
+      if (m && m.completed) {
+        const h = Number(m.homeScore || 0), a = Number(m.awayScore || 0);
+        let win = false;
+        if (b.bet.pick === 'П1') win = h > a;
+        else if (b.bet.pick === 'П2') win = a > h;
+        else if (b.bet.pick === 'Х') win = h === a;
+        else if (b.bet.pick === 'ОЗ ДА') win = h > 0 && a > 0;
+        else if (b.bet.pick === 'ТБ 2.5') win = (h + a) >= 3;
+        b.bet.status = win ? 'win' : 'lose';
+        b.bet.score = h + ':' + a;
+        if (win) { b.bank += Math.round(b.bet.stake * b.bet.odds); b.wins = (b.wins || 0) + 1; }
+        else { b.loses = (b.loses || 0) + 1; }
+        b.hist.unshift({ ...b.bet });
+        if (b.hist.length > 6) b.hist.pop();
+        changed = true;
+      }
+    }
+  });
+
+  const upcoming = matches.filter(m => !m.completed);
+  if (upcoming.length) {
+    state.botProfiles.forEach((b, idx) => {
+      if (!b.bet || b.bet.date !== td) {
+        const m = upcoming[(idx + Math.floor(Date.now() / 86400000)) % upcoming.length];
+        const o1 = parseFloat(m.o1) || 1.85, ox = parseFloat(m.ox) || 3.40, o2 = parseFloat(m.o2) || 2.10;
+        let pick = 'П1', odds = o1;
+        if (b.mode === 'fav') { if (o2 < o1) { pick = 'П2'; odds = o2; } }
+        else if (b.mode === 'goals') { pick = idx % 2 === 0 ? 'ОЗ ДА' : 'ТБ 2.5'; odds = 1.80; }
+        else if (b.mode === 'risk') { pick = 'Х'; odds = ox; }
+        else if (b.mode === 'p2') { pick = 'П2'; odds = o2; }
+        const stAmt = Math.min(b.stake, Math.max(50, Math.floor(b.bank * 0.08)));
+        if (b.bank >= stAmt) {
+          b.bank -= stAmt;
+          b.bet = { date: td, matchId: m.id, match: m.title, pick, odds: Number(odds.toFixed(2)), stake: stAmt, status: 'pending' };
+          changed = true;
+        }
+      }
+    });
+  }
+  if (changed) localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+}
+
+function openBotProfile(botId) {
+  const b = (state.botProfiles || []).find(x => x.id === botId);
+  if (!b) return;
+  const totalGames = (b.wins || 0) + (b.loses || 0);
+  const wr = totalGames ? Math.round((b.wins / totalGames) * 100) : 60;
+  document.getElementById('utModalTitle').textContent = b.name;
+  const curBetHtml = b.bet
+    ? '<div style="padding:10px;border-radius:8px;background:rgba(56,189,248,0.1);border:1px solid #38bdf8;margin:10px 0;text-align:left;">' +
+        '<div style="font-size:11px;color:#38bdf8;font-weight:800;">📌 СТАВКА НА СЕГОДНЯ:</div>' +
+        '<div style="font-size:13px;font-weight:800;margin:4px 0;">' + b.bet.match + '</div>' +
+        '<div style="font-size:12px;">Исход: <b>' + b.bet.pick + '</b> • Кэф: <b>' + b.bet.odds + '</b> • Сумма: <b>' + b.bet.stake + ' ₽</b></div>' +
+        (b.bet.status === 'pending' ? '<button class="btn-main" style="margin-top:8px;padding:7px;font-size:11px;" onclick="copyBotBet(\'' + b.id + '\')">📋 Повторить эту ставку в купон</button>' : '') +
+      '</div>'
+    : '<div style="font-size:12px;color:var(--muted);margin:10px 0;">Нажми «Загрузить» на главной, чтобы бот выбрал матч на сегодня!</div>';
+
+  const histHtml = (b.hist && b.hist.length)
+    ? '<div style="text-align:left;margin-top:8px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Последние расчёты:</div>' +
+      b.hist.map(h => '<div style="font-size:11px;padding:4px 6px;border-radius:6px;background:var(--bg);margin-bottom:3px;color:' + (h.status === 'win' ? 'var(--green)' : 'var(--red)') + ';">' + (h.status === 'win' ? '✅' : '❌') + ' ' + h.match + ' (' + h.pick + ' @ ' + h.odds + ') • Счёт ' + (h.score || '') + '</div>').join('') + '</div>'
+    : '';
+
+  document.getElementById('utModalBody').innerHTML =
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+      '<div style="background:var(--bg);padding:8px 4px;border-radius:8px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--muted);">Банк</div><b style="color:var(--yellow);">' + Math.round(b.bank) + ' ₽</b></div>' +
+      '<div style="background:var(--bg);padding:8px 4px;border-radius:8px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--muted);">Винрейт</div><b style="color:var(--green);">' + wr + '%</b></div>' +
+      '<div style="background:var(--bg);padding:8px 4px;border-radius:8px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--muted);">Рекорд</div><b>' + (b.wins || 0) + 'W-' + (b.loses || 0) + 'L</b></div>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--muted);">Любимый клуб: <b style="color:#fff;">' + (b.club || 'Реал Мадрид') + '</b> • Трофей: <b style="color:var(--gold);">' + (b.cup || '🏆 Кубок') + '</b></div>' +
+    curBetHtml + histHtml;
+  openModal('utModal');
+}
+
+function copyBotBet(botId) {
+  const b = (state.botProfiles || []).find(x => x.id === botId);
+  if (!b || !b.bet) return;
+  closeModal('utModal');
+  switchTab('coupon');
+  const mInp = document.getElementById('matchInput');
+  const pInp = document.getElementById('pickInput');
+  const oInp = document.getElementById('oddsInput');
+  if (mInp) mInp.value = b.bet.match;
+  if (pInp) pInp.value = b.bet.pick;
+  if (oInp) oInp.value = b.bet.odds;
+  if (typeof updatePotential === 'function') updatePotential();
+}
+
 function renderBotLeague() {
   const box = document.getElementById('botLeagueList');
   if (!box) return;
   const st = calcStats();
-  const daySeed = Math.floor(Date.now() / 86400000);
-  const bots = [
-    { name: '👑 Дон Карло', style: 'Топ-клубы • ЛЧ', base: 2350, step: 35, wave: 110 },
-    { name: '🧠 Тактик Пеп', style: 'Осторожный (1.50)', base: 1980, step: 28, wave: 80 },
-    { name: '🔥 Безумный Клопп', style: 'ОЗ и Тоталы', base: 1750, step: 22, wave: 160 },
-    { name: '💎 Охотник за кэфами', style: 'Экспрессы 3.5+', base: 1520, step: 18, wave: 240 },
-    { name: '⚡ Скаут Ямаль', style: 'Вундеркинд', base: 1290, step: 25, wave: 95 }
-  ].map((b, i) => {
-    const delta = Math.round(Math.sin(daySeed * (i + 2)) * b.wave);
-    const drift = ((daySeed % 14) - 5) * b.step;
-    return { name: b.name, style: b.style, bank: Math.max(850, b.base + drift + delta), isMe: false };
-  });
-
+  if (!state.botProfiles) syncBotsWithMatches([]);
+  const bots = (state.botProfiles || []).map(b => ({
+    id: b.id, name: b.name, style: b.style, bank: Math.round(b.bank), bet: b.bet, isMe: false
+  }));
+  const myBank = Math.round((st.free || 0) + (st.inPlay || 0));
   const table = [
-           { name: '⭐ ТЫ (Главный аналитик)', style: (document.getElementById('rankName')?.textContent || 'Легенда аналитики'), bank: Math.round((st.free || 0) + (st.inPlay || 0)), isMe: true },
-   ...bots
+    { id:'me', name: '⭐ ТЫ (Главный аналитик)', style: (document.getElementById('rankName')?.textContent || 'Легенда аналитики'), bank: myBank, isMe: true },
+    ...bots
   ].sort((a, b) => b.bank - a.bank);
 
   const myPos = table.findIndex(x => x.isMe) + 1;
@@ -2283,10 +2426,19 @@ function renderBotLeague() {
 
   box.innerHTML = table.map((p, idx) => {
     const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1) + '.'));
-    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-bottom:4px;border-radius:8px;border:1px solid ' + (p.isMe ? 'var(--green)' : 'var(--border)') + ';background:' + (p.isMe ? 'rgba(34,197,94,0.16)' : 'var(--bg)') + ';">' +
-      '<div><div style="font-size:12px;font-weight:' + (p.isMe ? '900' : '700') + ';color:' + (p.isMe ? 'var(--green)' : '#fff') + ';">' + medal + ' ' + p.name + '</div>' +
+    let betHtml = '';
+    if (!p.isMe && p.bet) {
+      const stIcon = p.bet.status === 'win' ? '✅' : (p.bet.status === 'lose' ? '❌' : '⏳');
+      const stCol = p.bet.status === 'win' ? 'var(--green)' : (p.bet.status === 'lose' ? 'var(--red)' : 'var(--yellow)');
+      betHtml = '<div style="font-size:10px;color:' + stCol + ';margin-top:3px;">' + stIcon + ' ' + p.bet.match + ' • <b>' + p.bet.pick + '</b> @ ' + p.bet.odds + ' (' + p.bet.stake + ' ₽)</div>';
+    }
+    const clickAttr = p.isMe ? '' : (' onclick="openBotProfile(\'' + p.id + '\')" style="cursor:pointer;');
+    const baseStyle = 'padding:7px 8px;margin-bottom:5px;border-radius:8px;border:1px solid ' + (p.isMe ? 'var(--green)' : 'var(--border)') + ';background:' + (p.isMe ? 'rgba(34,197,94,0.16)' : 'var(--bg)') + ';';
+    return '<div ' + (p.isMe ? ('style="' + baseStyle + '"') : (clickAttr + baseStyle + '"')) + '>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+      '<div><div style="font-size:12px;font-weight:' + (p.isMe ? '900' : '700') + ';color:' + (p.isMe ? 'var(--green)' : '#fff') + ';">' + medal + ' ' + p.name + (!p.isMe ? ' <span style="font-size:10px;color:#38bdf8;">›</span>' : '') + '</div>' +
       '<div style="font-size:10px;color:var(--muted);">' + p.style + '</div></div>' +
-      '<strong style="font-size:13px;color:' + (p.isMe ? 'var(--green)' : 'var(--yellow)') + ';">' + p.bank + ' ₽</strong></div>';
+      '<strong style="font-size:13px;color:' + (p.isMe ? 'var(--green)' : 'var(--yellow)') + ';">' + p.bank + ' ₽</strong></div>' + betHtml + '</div>';
   }).join('');
 }
 function claimLeaderBonus() {
@@ -2298,7 +2450,150 @@ function claimLeaderBonus() {
   saveState();
   renderBotLeague();
 }
+function shareFriendCode() {
+  const st = calcStats();
+  const nick = prompt('Введи свой никнейм для друга:', state.myNick || 'Игрок 1');
+  if (!nick) return;
+  state.myNick = nick.trim();
+  saveState();
+  const wins = state.bets.filter(b => b.status === 'win').length;
+  const loses = state.bets.filter(b => b.status === 'lose').length;
+  const wr = (wins + loses) ? Math.round((wins / (wins + loses)) * 100) : 0;
+  const bank = Math.round((st.free || 0) + (st.inPlay || 0));
+  const rank = document.getElementById('rankName')?.textContent || 'Аналитик';
+  const payload = JSON.stringify({ n: state.myNick, b: bank, r: rank, w: wins, l: loses, wr });
+  const code = 'STAKES#' + btoa(unescape(encodeURIComponent(payload)));
+  if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+  prompt('Скопируй этот код и отправь другу в Telegram:', code);
+}
+function addFriendByCode() {
+  const raw = prompt('Вставь код друга (начинается с STAKES#...):');
+  if (!raw || !raw.includes('STAKES#')) { if (raw) alert('Неверный формат кода!'); return; }
+  try {
+    const b64 = raw.trim().split('STAKES#')[1];
+    const data = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (!state.friendsList) state.friendsList = [];
+    const idx = state.friendsList.findIndex(f => f.name === data.n);
+    const friendObj = {
+      id: 'fr_' + data.n,
+      name: '🤝 ' + data.n,
+      style: data.r + ' • Друг',
+      bank: Number(data.b) || 1000,
+      wins: Number(data.w) || 0,
+      loses: Number(data.l) || 0,
+      wr: Number(data.wr) || 0
+    };
+    if (idx >= 0) state.friendsList[idx] = friendObj;
+    else state.friendsList.push(friendObj);
+    saveState();
+    renderBotLeague();
+    alert('✅ Друг ' + data.n + ' добавлен в Лигу прогнозистов!');
+  } catch (e) {
+    alert('❌ Не удалось прочитать код друга. Проверь, что скопировал целиком.');
+  }
+}
+let lastTrackedBal = null;
+function initTxTracker() {
+  const s = calcStats();
+  lastTrackedBal = Number(((s.free || 0) + (s.inPlay || 0)).toFixed(2));
+}
+function logTx(amount, reason) {
+  if (!amount) return;
+  if (!state.txLog) state.txLog = [];
+  const t = new Date().toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  state.txLog.unshift({ t, amt: Number(amount.toFixed(2)), reason });
+  if (state.txLog.length > 30) state.txLog.pop();
+  localStorage.setItem('stakes_virt_v1', JSON.stringify(state));
+}
+function renderTxHistory() {
+  const box = document.getElementById('txHistoryList');
+  if (!box) return;
+  const list = state.txLog || [];
+  if (!list.length) {
+    box.innerHTML = '<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px;">Операций пока нет — сделай ставку, открой пак или собери бонус!</div>';
+    return;
+  }
+  box.innerHTML = list.map(x => {
+    const pos = x.amt > 0;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);font-size:11px;">' +
+      '<div><div style="font-weight:700;color:#fff;">' + x.reason + '</div><div style="font-size:9px;color:var(--muted);">' + x.t + '</div></div>' +
+      '<strong style="color:' + (pos ? 'var(--green)' : 'var(--red)') + ';">' + (pos ? '+' : '') + x.amt + ' ₽</strong></div>';
+  }).join('');
+}
+const _origSaveState = saveState;
+saveState = function() {
+  const before = lastTrackedBal;
+  _origSaveState.apply(this, arguments);
+  const s = calcStats();
+  const after = Number(((s.free || 0) + (s.inPlay || 0)).toFixed(2));
+  if (before !== null && after !== before) {
+    const diff = Number((after - before).toFixed(2));
+    const stack = (new Error().stack || '');
+    let reason = diff > 0 ? '💰 Пополнение баланса' : '💸 Списание со счёта';
+    if (/openPack/i.test(stack)) reason = diff < 0 ? '🃏 Покупка пака Ultimate Team' : '♻️ Кэшбэк за дубликат карточки';
+    else if (/buyStadPart/i.test(stack)) reason = '🏟️ Улучшение Сантьяго Бернабеу';
+    else if (/claimTickets/i.test(stack)) reason = '🎟️ Выручка с билетов стадиона';
+    else if (/spinWheel/i.test(stack)) reason = '🎡 Приз Колеса фортуны';
+    else if (/claimCheckin/i.test(stack)) reason = '📅 Бонус календаря входов';
+    else if (/claimLeaderBonus/i.test(stack)) reason = '👑 Бонус 1-го места лиги';
+    else if (/claimCareerTitle/i.test(stack)) reason = '🏆 Призовые за титул лиги';
+    else if (/claimDaily|claimQuest/i.test(stack)) reason = '☀️ Награда за выполнение квеста';
+    else if (/penAct/i.test(stack)) reason = diff > 0 ? '⚽ Победа в Пенальти-Баттле' : '⚽ Взнос в Пенальти-Баттле';
+    else if (/finishJuggle/i.test(stack)) reason = '👟 Награда за Чеканку мяча';
+    else if (/buyItem/i.test(stack)) reason = '🛒 Покупка в магазине экипировки';
+    else if (/doWorkout/i.test(stack)) reason = '💪 Бонус за отжимания';
+    else if (/answerQuiz/i.test(stack)) reason = '🧠 Награда за футбольный квиз';
+    else if (/placeBet|syncRealResults|settleBet/i.test(stack)) reason = diff > 0 ? '✅ Выигрыш по ставке' : '🎫 Списание / расчёт ставки';
+    logTx(diff, reason);
+  }
+  lastTrackedBal = after;
+  renderTxHistory();
+};
+initTxTracker();
+renderTxHistory();
+function randomPrediction() {
+  const realCards = document.querySelectorAll('#realMatchesBox > div');
+  if (!realCards.length) {
+    alert('Сначала нажми «🔄 Загрузить» выше, чтобы выбрать из реальных матчей!');
+    return;
+  }
+  const picks = [
+    { p:'П1', o:1.85 }, { p:'П2', o:2.25 }, { p:'Х', o:3.30 },
+    { p:'ОЗ ДА', o:1.78 }, { p:'ТБ 2.5', o:1.82 }
+  ];
+  const pickObj = picks[Math.floor(Math.random() * picks.length)];
+  const rndCard = realCards[Math.floor(Math.random() * realCards.length)];
+        const addBtn = Array.from(rndCard.querySelectorAll('button, span, a, div')).find(el => el.children.length === 0 && el.textContent.includes('+ В купон'));
+  if (addBtn) addBtn.click();
+  if (typeof setBetMode === 'function') setBetMode('single');
+  const pInp = document.getElementById('inPick');
+  const oInp = document.getElementById('inOdds');
 
+  if (pInp) pInp.value = pickObj.p;
+  if (oInp) oInp.value = pickObj.o;
+  if (typeof updatePreview === 'function') updatePreview();
+}
+
+
+function renderHomeFeed() {
+  const box = document.getElementById('homeFeedBox');
+  if (!box) return;
+  const td = new Date().toISOString().slice(0, 10);
+  const items = [];
+  if (state.wheelDate !== td) items.push({ icon:'🎡', text:'Колесо фортуны готово — забери бесплатный приз!', col:'#a855f7' });
+  if (state.checkinLast !== td) items.push({ icon:'📅', text:'Календарь входов: не забудь забрать бонус дня!', col:'var(--green)' });
+  if (state.stadTicketDate !== td) items.push({ icon:'🎟️', text:'Сантьяго Бернабеу: выручка с билетов ждёт сбора!', col:'#38bdf8' });
+  if ((state.jugGames || 0) < 3 || state.jugDate !== td) items.push({ icon:'👟', text:'Чеканка мяча: доступны призовые попытки на сегодня!', col:'var(--yellow)' });
+  const topBot = (state.botProfiles || [])[0];
+  if (topBot && topBot.bet) items.push({ icon:'👑', text: topBot.name + ' поставил на ' + topBot.bet.match + ' (' + topBot.bet.pick + ')', col:'var(--muted)' });
+  if (!items.length) items.push({ icon:'✅', text:'Все ежедневные бонусы на сегодня собраны — ты топ!', col:'var(--green)' });
+
+  box.innerHTML = items.slice(0, 3).map(it =>
+        '<div onclick="document.querySelectorAll(\'.nav-item\')[4].click()" style="padding:6px 8px;border-radius:7px;background:var(--bg);border:1px solid var(--border);font-size:11px;color:' + it.col + ';cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
+    '<span>' + it.icon + ' ' + it.text + '</span><span style="opacity:0.7;">›</span></div>'
+  ).join('');
+}
+renderHomeFeed();
 
 renderAll();
 
