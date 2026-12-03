@@ -974,7 +974,8 @@ function renderBets() {
     const statusLabel = b.status === 'active' ? 'В игре' : (b.status === 'win' ? '✅ Зашло' : (b.status === 'cashout' ? '💸 Кэшаут' : '❌ Мимо'));
     const actionsHtml = b.status === 'active'
       ? '<button class="del-btn" onclick="deleteBet(' + b.id + ')">✕</button><div class="bet-actions"><button class="btn-win" onclick="settleBet(' + b.id + ',\'win\')">✅ Зашло</button><button class="btn-loss" onclick="settleBet(' + b.id + ',\'loss\')">❌ Мимо</button><button class="btn-co" onclick="openCashout(' + b.id + ')">💸 Кэшаут</button></div>'
-      : '';
+           : '<button class="btn-sec" style="margin-top:8px;padding:6px;font-size:11px;border-color:#38bdf8;color:#38bdf8;" onclick="openMatchReview(' + b.id + ')">📊 Счёт, схема на поле и стата матча</button>';
+
     const payVal = (b.status === 'cashout' ? b.cashoutVal : b.amount * b.odds).toFixed(2);
     return '<div class="bet-card ' + (isExp ? 'express' : '') + '"><div class="bet-top"><span>Купон #' + b.id + ' • <b style="color:' + (isExp ? 'var(--purple)' : 'var(--muted)') + '">' + (isExp ? 'Экспресс' : 'Ординар') + '</b></span><span>' + statusLabel + '</span></div><div class="bet-title">' + b.match + '</div>' + legsHtml + '<div class="bet-meta"><span class="pick-badge">' + b.pick + '</span><span class="odds-badge">@ ' + b.odds.toFixed(2) + '</span></div><div class="bet-money"><span>Ставка: <b>' + b.amount + ' ₽</b></span><span>Выплата: <b style="color:var(--green)">' + payVal + '</b></span></div>' + actionsHtml + '</div>';
   }).join('');
@@ -1726,9 +1727,27 @@ async function openLineups(eventId, league, title) {
         const fmtPlayer = p => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
           '<span><b style="color:var(--green);margin-right:4px;">' + (p.jersey || '—') + '</b> ' + p.athlete.displayName + '</span>' +
           '<span style="color:var(--muted);font-size:10px;">' + (p.position ? p.position.abbreviation : '') + '</span></div>';
+        const byPos = (re) => starters.filter(p => re.test((p.position && p.position.abbreviation) || ''));
+        const gk = byPos(/GK|G/i);
+        const df = byPos(/D|B/i);
+        const mf = byPos(/M/i);
+        const fw = byPos(/F|S|W/i);
+        const lines = [gk, df, mf, fw].filter(l => l.length);
+        const pitchHtml = starters.length >= 7 ? '<div style="background:linear-gradient(180deg,#14532d,#166534,#15803d);border:1.5px solid rgba(255,255,255,0.45);border-radius:8px;padding:8px 4px;margin-bottom:8px;position:relative;overflow:hidden;">' +
+          '<div style="position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,0.25);"></div>' +
+          '<div style="position:absolute;top:50%;left:50%;width:38px;height:38px;border:1px solid rgba(255,255,255,0.25);border-radius:50%;transform:translate(-50%,-50%);"></div>' +
+          lines.map(line => '<div style="display:flex;justify-content:space-around;align-items:center;margin:5px 0;position:relative;z-index:2;">' +
+            line.map(p => {
+              const last = (p.athlete.shortName || p.athlete.displayName || '').split(' ').pop();
+              return '<div style="text-align:center;min-width:44px;max-width:62px;">' +
+                '<div style="width:22px;height:22px;margin:0 auto;border-radius:50%;background:#0b0e14;border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:900;line-height:19px;">' + (p.jersey || '•') + '</div>' +
+                '<div style="font-size:9px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">' + last + '</div></div>';
+            }).join('') + '</div>').join('') + '</div>' : '';
 
         return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">' +
-          '<div style="font-weight:900;font-size:13px;margin-bottom:6px;color:#fff;">⚽ ' + teamName + formation + '</div>' +
+          '<div style="font-weight:900;font-size:13px;margin-bottom:6px;color:#fff;">⚽ ' + teamName + formation + '</div>' +      
+     pitchHtml +
+
           '<div style="font-size:10px;color:var(--green);font-weight:800;margin-bottom:4px;">СТАРТОВЫЙ СОСТАВ:</div>' + starters.map(fmtPlayer).join('') +
           (subs.length ? '<div style="font-size:10px;color:var(--muted);font-weight:800;margin:8px 0 4px;">ЗАПАСНЫЕ:</div>' + subs.map(fmtPlayer).join('') : '') +
           '</div>';
@@ -2594,6 +2613,46 @@ function renderHomeFeed() {
   ).join('');
 }
 renderHomeFeed();
+async function openMatchReview(betId) {
+  const b = state.bets.find(x => x.id === betId);
+  if (!b) return;
+  const queryTitle = (b.legs && b.legs.length) ? b.legs[0].match : b.match;
+  const parts = (queryTitle || '').split('—').map(s => s.trim().toLowerCase());
+  const t1 = (parts[0] || '').slice(0, 6);
+  const t2 = (parts[1] || '').slice(0, 6);
+
+  document.getElementById('utModalTitle').textContent = '📊 Поиск итогов матча...';
+  document.getElementById('utModalBody').innerHTML = '<div style="padding:16px;color:var(--muted);font-size:12px;">⏳ Загружаем счёт, состав и статистику из ESPN...</div>';
+  openModal('utModal');
+
+  const leagues = ['eng.1','esp.1','ita.1','ger.1','fra.1','uefa.champions','uefa.europa'];
+  const dt = new Date();
+  const dFrom = new Date(dt.getTime() - 7 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  const dTo = new Date(dt.getTime() + 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+
+  try {
+    const res = await Promise.all(leagues.map(lg =>
+      fetch('https://espn.com' + lg + '/scoreboard?dates=' + dFrom + '-' + dTo)
+        .then(r => r.json()).then(d => (d.events || []).map(ev => ({ ev, lg }))).catch(() => [])
+    ));
+    const all = res.flat();
+    const found = all.find(({ ev }) => {
+      const comp = ev.competitions[0];
+      const names = comp.competitors.map(c => trTeam(c.team.shortDisplayName || c.team.name).toLowerCase()).join(' ');
+      return t1 && t2 && names.includes(t1) && names.includes(t2);
+    });
+    if (!found) {
+      document.getElementById('utModalTitle').textContent = queryTitle;
+      document.getElementById('utModalBody').innerHTML = '<div style="padding:12px;color:var(--muted);font-size:12px;">Матч не найден в архиве ESPN за последние 7 дней (возможно, он был введён вручную).</div>';
+      return;
+    }
+    closeModal('utModal');
+    if (typeof openMatchDetails === 'function') openMatchDetails(found.ev.id, found.lg, queryTitle);
+    else if (typeof showMatchStats === 'function') showMatchStats(found.ev.id, found.lg, queryTitle);
+  } catch (e) {
+    document.getElementById('utModalBody').innerHTML = '<div style="color:var(--red);font-size:12px;">Ошибка загрузки данных ESPN.</div>';
+  }
+}
 
 renderAll();
 
