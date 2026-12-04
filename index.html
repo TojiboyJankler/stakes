@@ -2654,7 +2654,7 @@ async function openMatchReview(betId) {
   const b = state.bets.find(x => x.id === betId);
   if (!b) return;
     const leg0 = (b.legs && b.legs.length) ? b.legs : null;
-  const rawTitle = String((leg0 && (leg0.match || leg0.title || leg0.name)) || b.match || '');
+  const rawTitle = String((leg0 && (leg0.match || leg0.title || leg0.name)) || b.match || '');  
   const cleanTitle = rawTitle.replace(/\[.*?\]/g, '').replace(/\(.*?\)/g, '').trim();
   const parts = cleanTitle.split(/—|-/).map(s => s.trim().toLowerCase());
   const t1 = (parts[0] || '').slice(0, 5);
@@ -2672,7 +2672,9 @@ async function openMatchReview(betId) {
   const dt = new Date();
   const dFrom = new Date(dt.getTime() - 10 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
   const dTo = new Date(dt.getTime() + 86400000).toISOString().slice(0, 10).replace(/-/g, '');
-    const baseUrl = ['https:', '', '://espn.com', 'apis', 'site', 'v2', 'sports', 'soccer', ''].join('/');
+  const baseUrl = ['https:', '', '://espn.com', 'apis', 'site', 'v2', 'sports', 'soccer', ''].join('/');
+
+
   try {
     const res = await Promise.all(leagues.map(lg =>
       fetch(baseUrl + lg + '/scoreboard?dates=' + dFrom + '-' + dTo)
