@@ -2653,41 +2653,94 @@ renderHomeFeed();
 async function openMatchReview(betId) {
   const b = state.bets.find(x => x.id === betId);
   if (!b) return;
-  const queryTitle = (b.legs && b.legs.length) ? b.legs[0].match : b.match;
-  const parts = (queryTitle || '').split('—').map(s => s.trim().toLowerCase());
-  const t1 = (parts[0] || '').slice(0, 6);
-  const t2 = (parts[1] || '').slice(0, 6);
+    const leg0 = (b.legs && b.legs.length) ? b.legs : null;
+  const rawTitle = String((leg0 && (leg0.match || leg0.title || leg0.name)) || b.match || '');
+  const cleanTitle = rawTitle.replace(/\[.*?\]/g, '').replace(/\(.*?\)/g, '').trim();
+  const parts = cleanTitle.split(/—|-/).map(s => s.trim().toLowerCase());
+  const t1 = (parts[0] || '').slice(0, 5);
+  const t2 = (parts[1] || '').slice(0, 5);
 
-  document.getElementById('utModalTitle').textContent = '📊 Поиск итогов матча...';
-  document.getElementById('utModalBody').innerHTML = '<div style="padding:16px;color:var(--muted);font-size:12px;">⏳ Загружаем счёт, состав и статистику из ESPN...</div>';
+  const modalTitle = document.getElementById('utModalTitle');
+  const modalBody = document.getElementById('utModalBody');
+  if (!modalTitle || !modalBody) return;
+
+  modalTitle.textContent = '📊 Загрузка итогов матча...';
+  modalBody.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:12px;">⏳ Загружаем счёт, схему на поле и статистику из ESPN...</div>';
   openModal('utModal');
 
   const leagues = ['eng.1','esp.1','ita.1','ger.1','fra.1','uefa.champions','uefa.europa'];
   const dt = new Date();
-  const dFrom = new Date(dt.getTime() - 7 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  const dFrom = new Date(dt.getTime() - 10 * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
   const dTo = new Date(dt.getTime() + 86400000).toISOString().slice(0, 10).replace(/-/g, '');
-
+    const baseUrl = ['https:', '', '://espn.com', 'apis', 'site', 'v2', 'sports', 'soccer', ''].join('/');
   try {
     const res = await Promise.all(leagues.map(lg =>
-      fetch('https://espn.com' + lg + '/scoreboard?dates=' + dFrom + '-' + dTo)
-        .then(r => r.json()).then(d => (d.events || []).map(ev => ({ ev, lg }))).catch(() => [])
+      fetch(baseUrl + lg + '/scoreboard?dates=' + dFrom + '-' + dTo)
+        .then(r => r.ok ? r.json() : { events: [] })
+        .then(d => (d.events || []).map(ev => ({ ev, lg })))
+        .catch(() => [])
     ));
-    const all = res.flat();
-    const found = all.find(({ ev }) => {
-      const comp = ev.competitions[0];
-      const names = comp.competitors.map(c => trTeam(c.team.shortDisplayName || c.team.name).toLowerCase()).join(' ');
+    const found = res.flat().find(({ ev }) => {
+      const comp = ev.competitions && ev.competitions[0];
+      if (!comp) return false;
+      const names = comp.competitors.map(c => {
+        const raw = (c.team.shortDisplayName || c.team.name || '').toLowerCase();
+        const tr = (typeof trTeam === 'function' ? trTeam(c.team.shortDisplayName || c.team.name) : raw).toLowerCase();
+        return raw + ' ' + tr;
+      }).join(' ');
       return t1 && t2 && names.includes(t1) && names.includes(t2);
     });
+
     if (!found) {
-      document.getElementById('utModalTitle').textContent = queryTitle;
-      document.getElementById('utModalBody').innerHTML = '<div style="padding:12px;color:var(--muted);font-size:12px;">Матч не найден в архиве ESPN за последние 7 дней (возможно, он был введён вручную).</div>';
+      modalTitle.textContent = cleanTitle;
+      modalBody.innerHTML = '<div style="padding:12px;color:var(--muted);font-size:12px;">Матч не найден в архиве ESPN за последние 10 дней.</div>';
       return;
     }
-    closeModal('utModal');
-    if (typeof openMatchDetails === 'function') openMatchDetails(found.ev.id, found.lg, queryTitle);
-    else if (typeof showMatchStats === 'function') showMatchStats(found.ev.id, found.lg, queryTitle);
+
+    const sumResp = await fetch(baseUrl + found.lg + '/summary?event=' + found.ev.id);
+    if (!sumResp.ok) throw new Error('ESPN summary error');
+    const data = await sumResp.json();
+
+    const comp = found.ev.competitions[0];
+    const home = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
+    const away = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
+    const hName = typeof trTeam === 'function' ? trTeam(home.team.shortDisplayName || home.team.name) : home.team.name;
+    const aName = typeof trTeam === 'function' ? trTeam(away.team.shortDisplayName || away.team.name) : away.team.name;
+
+    modalTitle.textContent = hName + ' ' + (home.score || '0') + ' : ' + (away.score || '0') + ' ' + aName;
+
+    let html = '';
+    const rosters = data.rosters || [];
+    if (rosters.length) {
+      html += rosters.map(r => {
+        const tName = typeof trTeam === 'function' ? trTeam(r.team.displayName || r.team.name) : r.team.name;
+        const starters = (r.roster || []).filter(p => p.starter);
+        const byPos = (re) => starters.filter(p => re.test((p.position && p.position.abbreviation) || ''));
+        const lines = [byPos(/GK|G/i), byPos(/D|B/i), byPos(/M/i), byPos(/F|S|W/i)].filter(l => l.length);
+        const pitch = starters.length >= 7 ? '<div style="background:linear-gradient(180deg,#14532d,#166534,#15803d);border:1px solid rgba(255,255,255,0.4);border-radius:8px;padding:6px 2px;margin:6px 0;">' +
+          lines.map(ln => '<div style="display:flex;justify-content:space-around;margin:4px 0;">' +
+            ln.map(p => {
+              const last = (p.athlete.shortName || p.athlete.displayName || '').split(' ').pop();
+              return '<div style="text-align:center;min-width:40px;max-width:56px;"><div style="width:20px;height:20px;margin:0 auto;border-radius:50%;background:#0b0e14;border:1px solid #fff;color:#fff;font-size:9px;font-weight:900;line-height:18px;">' + (p.jersey || '•') + '</div><div style="font-size:8px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + last + '</div></div>';
+            }).join('') + '</div>').join('') + '</div>' : '';
+        return '<div style="margin-bottom:10px;text-align:left;"><div style="font-size:12px;font-weight:800;color:var(--yellow);">' + tName + (r.formation ? ' (' + r.formation + ')' : '') + '</div>' + pitch + '</div>';
+      }).join('');
+    } else {
+      html += '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Стартовые составы для этого турнира не опубликованы в ESPN.</div>';
+    }
+
+    const boxTeams = (data.boxscore && data.boxscore.teams) || [];
+    if (boxTeams.length === 2 && boxTeams[0].statistics) {
+      const st0 = boxTeams[0].statistics;
+      const st1 = boxTeams[1].statistics;
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:11px;">' +
+        st0.slice(0, 6).map((s, idx) => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><b>' + s.displayValue + '</b><span style="color:var(--muted);">' + s.label + '</span><b>' + ((st1[idx] && st1[idx].displayValue) || '-') + '</b></div>').join('') +
+      '</div>';
+    }
+    modalBody.innerHTML = html || '<div style="font-size:12px;color:var(--muted);">Детальная статистика недоступна.</div>';
   } catch (e) {
-    document.getElementById('utModalBody').innerHTML = '<div style="color:var(--red);font-size:12px;">Ошибка загрузки данных ESPN.</div>';
+    modalTitle.textContent = cleanTitle;
+    modalBody.innerHTML = '<div style="padding:12px;color:var(--muted);font-size:12px;">Не удалось загрузить данные ESPN (проверь интернет).</div>';
   }
 }
 const _origOpenPack = openPack;
@@ -3312,4 +3365,4 @@ setTimeout(() => syncRealResults(true), 3000);
 renderBotLeague();
 </script>
 </body>
-  </html>
+</html>
