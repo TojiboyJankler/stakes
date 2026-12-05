@@ -4727,6 +4727,21 @@ function ensureBotsPortfolio() {
   });
 }
 ensureBotsPortfolio();
+if (state && Array.isArray(state.botProfiles) && state.botProfiles.length < 15) {
+  [
+    { id:'b6', name:'🎖️ Особый Жозе', style:'Автобус и ТМ 2.5', club:'Фенербахче', cup:'🏆 Требл 2010', wins:17, loses:8, bank:1980, stake:130, mode:'fav', hist:[] },
+    { id:'b7', name:'🦊 Лисий Артета', style:'Стандарты и П1', club:'Арсенал', cup:'🥈 Вице-чемпион АПЛ', wins:15, loses:9, bank:1810, stake:110, mode:'p1', hist:[] },
+    { id:'b8', name:'🦁 Профессор Венгер', style:'Красивый футбол и ОЗ', club:'Арсенал', cup:'🥇 Непобедимые', wins:16, loses:9, bank:1760, stake:100, mode:'goals', hist:[] },
+    { id:'b9', name:'⚡ Ураган Флик', style:'Тотал больше 3.5', club:'Барселона', cup:'🏆 Секступл', wins:14, loses:10, bank:1690, stake:120, mode:'goals', hist:[] },
+    { id:'b10', name:'🛡️ Железный Симеоне', style:'Сухая победа 1:0', club:'Атлетико', cup:'🏆 Лига Европы', wins:13, loses:10, bank:1620, stake:100, mode:'fav', hist:[] },
+    { id:'b11', name:'🎩 Маэстро Зидан', style:'Плей-офф ЛЧ', club:'Реал Мадрид', cup:'🏆 3 ЛЧ подряд', wins:15, loses:8, bank:1890, stake:140, mode:'fav', hist:[] },
+    { id:'b12', name:'🚀 Снайпер Холанд', style:'Голы фаворитов', club:'Ман Сити', cup:'👟 Золотая бутса', wins:13, loses:11, bank:1510, stake:110, mode:'goals', hist:[] },
+    { id:'b13', name:'💎 Капитан Модрич', style:'Точные экспрессы', club:'Реал Мадрид', cup:'⚽ Золотой мяч', wins:12, loses:11, bank:1460, stake:90, mode:'risk', hist:[] },
+    { id:'b14', name:'🌪️ Вихрь Винисиус', style:'Второй тайм ТБ', club:'Реал Мадрид', cup:'🏆 Финал ЛЧ', wins:11, loses:12, bank:1320, stake:90, mode:'p2', hist:[] },
+    { id:'b15', name:'🎲 Новичок Мбаппе', style:'Риск на андердогов', club:'Реал Мадрид', cup:'🌍 Чемпион мира', wins:10, loses:14, bank:1190, stake:80, mode:'risk', hist:[] }
+  ].forEach(nb => { if (!state.botProfiles.some(x => x.id === nb.id)) state.botProfiles.push(nb); });
+  saveState();
+}
 
 renderAll();
 
